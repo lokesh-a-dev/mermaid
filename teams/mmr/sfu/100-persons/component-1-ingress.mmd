@@ -1,0 +1,52 @@
+flowchart TB
+    subgraph Ingress_Detail ["INGRESS - Packet Reception"]
+        direction TB
+        
+        Ports["UDP PORTS
+        10000-50000
+        One port handles ALL traffic"]
+        
+        Packets["PACKETS ARRIVE
+        36,000 packets/second
+        From 100 different publishers
+        Interleaved randomly"]
+        
+        NIC["NETWORK INTERFACE CARD
+        Hardware interrupts on packet arrival"]
+        
+        RSS["RSS - RECEIVE SIDE SCALING
+        Hardware feature:
+        • Hash on source IP + port
+        • Spreads load across CPU cores
+        • Core 0: Packets from IPs ending in even
+        • Core 1: Packets from IPs ending in odd"]
+        
+        Core0["CPU CORE 0
+        18,000 packets/sec"]
+        
+        Core1["CPU CORE 1
+        18,000 packets/sec"]
+        
+        Ring0["RING BUFFER 0
+        DMA writes packets here
+        Lock-free queue"]
+        
+        Ring1["RING BUFFER 1
+        Same structure"]
+        
+        Poll0["POLLING
+        Core 0 checks ring every 50μs"]
+        
+        Poll1["POLLING
+        Core 1 checks ring every 50μs"]
+        
+        Ports --> Packets --> NIC --> RSS
+        RSS --> Core0
+        RSS --> Core1
+        Core0 --> Ring0 --> Poll0
+        Core1 --> Ring1 --> Poll1
+        
+        Note["KEY POINT:
+        Hardware does the heavy lifting
+        CPU just polls ready-made packet buffers"]
+    end

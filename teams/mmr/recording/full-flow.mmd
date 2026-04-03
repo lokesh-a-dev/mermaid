@@ -1,0 +1,94 @@
+flowchart TB
+    subgraph "CLIENT LAYER - Meeting Participants"
+        P1[Participant 1<br/>Camera/Mic]
+        P2[Participant 2<br/>Camera/Mic]
+        P3[Participant 3<br/>Camera/Mic]
+        P4[Participant 4-50<br/>Camera/Mic]
+    end
+
+    subgraph "STAGE 1: SFU CORE (Zoom MMR / Teams Media Processor)"
+        direction TB
+        SFU_Ingress[Ingress - Receive All Streams<br/>SRTP/UDP]
+        SFU_Registry[Stream Registry<br/>SSRC → Participant Mapping]
+        SFU_Forwarding[Forwarding Engine<br/>Duplicate & Send to Participants]
+        SFU_Active[Active Speaker Detector<br/>Identify Dominant Speaker]
+    end
+
+    subgraph "STAGE 2: RECORDING TRIGGER"
+        Trigger[User clicks Record]
+        RecordingBot[Recording Bot joins as Virtual Participant<br/>Zoom Recording Connector / Teams Recording Bot]
+    end
+
+    subgraph "STAGE 3: MCU PROCESSING (Recording Mixer)"
+        direction TB
+        MCU_Subscribe[Stream Subscriber<br/>Receives selected streams]
+        MCU_Decode[Decoder Pool<br/>H.264/VP8 → Raw Frames]
+        MCU_Compositor[Video Compositor<br/>Arrange in grid/layout]
+        MCU_AudioMix[Audio Mixer<br/>Combine audio streams]
+        MCU_Encode[Encoder Pool<br/>Raw → H.264/AAC]
+        MCU_Muxer[MP4 Muxer<br/>Package into MP4]
+    end
+
+    subgraph "STAGE 4: STORAGE & DELIVERY"
+        Storage[Cloud Storage<br/>S3/Azure Blob]
+        CDN[CDN Cache<br/>Fast Playback]
+        Transcript[AI Transcription<br/>Speech-to-Text]
+        Summary[AI Meeting Summary<br/>Copilot / Zoom AI]
+    end
+
+    subgraph "ZOOM SPECIFIC - MMR + Recording Connector"
+        Zoom_MMR[Multimedia Router - SFU]
+        Zoom_Record[Recording Connector - MCU-like]
+        Zoom_Storage[Zoom Cloud Storage]
+    end
+
+    subgraph "TEAMS SPECIFIC - Media Processor + Recording Bot"
+        Teams_MP[Teams Media Processor - SFU]
+        Teams_Bot[Teams Recording Bot - MCU-like]
+        Teams_Storage[OneDrive/SharePoint]
+    end
+
+    %% Connection Flows
+    P1 -->|Publish Stream| SFU_Ingress
+    P2 -->|Publish Stream| SFU_Ingress
+    P3 -->|Publish Stream| SFU_Ingress
+    P4 -->|Publish Stream| SFU_Ingress
+    
+    SFU_Ingress --> SFU_Registry
+    SFU_Registry --> SFU_Forwarding
+    SFU_Registry --> SFU_Active
+    
+    SFU_Forwarding -->|Normal Call Flow| P1
+    SFU_Forwarding -->|Normal Call Flow| P2
+    SFU_Forwarding -->|Normal Call Flow| P3
+    SFU_Forwarding -->|Normal Call Flow| P4
+    
+    SFU_Active -->|Active Speaker Info| RecordingBot
+    
+    Trigger -->|Start Recording| RecordingBot
+    
+    RecordingBot -->|Join as Participant| SFU_Registry
+    RecordingBot -->|Subscribe to Streams| MCU_Subscribe
+    
+    SFU_Registry -->|Forward Selected Streams| MCU_Subscribe
+    
+    MCU_Subscribe --> MCU_Decode
+    MCU_Decode --> MCU_Compositor
+    MCU_Decode --> MCU_AudioMix
+    MCU_Compositor --> MCU_Encode
+    MCU_AudioMix --> MCU_Encode
+    MCU_Encode --> MCU_Muxer
+    MCU_Muxer --> Storage
+    
+    Storage --> CDN
+    Storage --> Transcript
+    Transcript --> Summary
+    
+    %% Platform-specific mappings
+    Zoom_MMR -.->|Equivalent to| SFU_Ingress
+    Zoom_Record -.->|Equivalent to| MCU_Subscribe
+    Zoom_Storage -.->|Equivalent to| Storage
+    
+    Teams_MP -.->|Equivalent to| SFU_Ingress
+    Teams_Bot -.->|Equivalent to| RecordingBot
+    Teams_Storage -.->|Equivalent to| Storage

@@ -1,0 +1,43 @@
+sequenceDiagram
+    participant U1 as User 1<br/>IP: 1.1.1.1:12345
+    participant U2 as User 2<br/>IP: 2.2.2.2:23456
+    participant U3 as User 3<br/>IP: 3.3.3.3:34567
+    participant Port as SFU Port 10000
+    participant Demux as Demultiplexer
+    participant S1 as Session 1
+    participant S2 as Session 2
+    participant S3 as Session 3
+
+    Note over Port: All packets arrive at the same port
+    
+    U1->>Port: Packet 1 (STUN, ufrag="abc")
+    Port->>Demux: Forward packet
+    Demux->>Demux: Extract ufrag="abc" + source IP:port
+    Demux->>S1: Found session! Route to Session 1
+    
+    U2->>Port: Packet 1 (STUN, ufrag="xyz")
+    Port->>Demux: Forward packet
+    Demux->>Demux: Extract ufrag="xyz" + source IP:port
+    Demux->>S2: Found session! Route to Session 2
+    
+    U3->>Port: Packet 1 (STUN, ufrag="123")
+    Port->>Demux: Forward packet
+    Demux->>Demux: Extract ufrag="123" + source IP:port
+    Demux->>S3: Found session! Route to Session 3
+    
+    Note over U1,S3: Now each session processes its own packets
+    
+    U1->>Port: Packet 2 (RTP, SSRC=1001)
+    Port->>Demux: Forward packet
+    Demux->>Demux: Not STUN, try SSRC lookup
+    Demux->>S1: SSRC=1001 belongs to Session 1
+    
+    U2->>Port: Packet 2 (RTP, SSRC=2002)
+    Port->>Demux: Forward packet
+    Demux->>Demux: SSRC lookup
+    Demux->>S2: SSRC=2002 belongs to Session 2
+    
+    U3->>Port: Packet 2 (RTP, SSRC=3003)
+    Port->>Demux: Forward packet
+    Demux->>Demux: SSRC lookup
+    Demux->>S3: SSRC=3003 belongs to Session 3

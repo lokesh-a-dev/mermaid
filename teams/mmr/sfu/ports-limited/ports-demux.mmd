@@ -1,0 +1,33 @@
+graph TB
+    subgraph "SFU Server - Single Port"
+        PORT[One UDP Port<br/>e.g., 10000]
+        
+        subgraph "Demultiplexer"
+            MUX[Packet Demuxer]
+        end
+        
+        subgraph "Session Table"
+            S1[Session A - User 1]
+            S2[Session B - User 2]
+            S3[Session C - User 3]
+            SN[Session N - User N]
+        end
+        
+        PORT --> MUX
+        MUX --> S1
+        MUX --> S2
+        MUX --> S3
+        MUX --> SN
+    end
+    
+    subgraph "Clients"
+        C1[User 1 - Audio+Video<br/>Client Port: 54321]
+        C2[User 2 - Audio+Video<br/>Client Port: 39872]
+        C3[User 3 - Audio+Video<br/>Client Port: 12345]
+        CN[User N - Audio+Video<br/>Client Port: 67890]
+    end
+    
+    C1 -- All traffic to SFU:10000 --> PORT
+    C2 -- All traffic to SFU:10000 --> PORT
+    C3 -- All traffic to SFU:10000 --> PORT
+    CN -- All traffic to SFU:10000 --> PORT

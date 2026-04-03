@@ -1,0 +1,41 @@
+sequenceDiagram
+    participant Client as First Participant
+    participant Signal as Signaling Server
+    participant DB as Database
+    participant Zone as Zone Controller
+    participant SFU_Pool as SFU Pool
+    participant SFU as Selected SFU
+
+    Note over Client,SFU: PHASE 2: FIRST USER JOINS
+    
+    Client->>Signal: 1. GET /join/abc-123-xyz
+    Note right of Client: Includes auth token
+    
+    Signal->>DB: 2. SELECT * FROM rooms WHERE room_id='abc-123-xyz'
+    DB-->>Signal: 3. Room exists, status='waiting'
+    
+    Signal->>Signal: 4. Verify user permissions
+    
+    Signal->>Zone: 5. Request SFU for room 'abc-123-xyz'
+    
+    Zone->>SFU_Pool: 6. Get all SFU instances with stats
+    SFU_Pool-->>Zone: 7. SFU List: SFU-1 cpu=45% mem=60% sessions=12 region=US-EAST SFU-2 cpu=80% mem=75% sessions=24 region=US-EAST SFU-3 cpu=30% mem=40% sessions=8 region=US-EAST SELECTED SFU-4 cpu=20% mem=35% sessions=5 region=US-WEST
+    
+    Note over Zone: Selection algorithm:
+    Note over Zone: 1. Same region as user (US-EAST)
+    Note over Zone: 2. Lowest CPU load (SFU-3: 30%)
+    Note over Zone: 3. Has capacity for room size
+    
+    Zone->>SFU: 8. Assign room 'abc-123-xyz' to SFU-3
+    SFU->>SFU: 9. Create room object in memory
+    
+    Note over SFU: SFU-3 creates: rooms["abc-123-xyz"] = { room_id: "abc-123-xyz", internal_id: 5, participants: [], streams: {}, created_at: now }
+    
+    SFU-->>Zone: 10. Room created, ready
+    
+    Zone->>DB: 11. UPDATE rooms SET sfu_assigned='sfu-3.zoom.com', status='active', sfu_ip='203.0.113.37', sfu_port_range='10000-20000' WHERE room_id='abc-123-xyz'
+    
+    DB-->>Zone: 12. Update successful
+    
+    Zone-->>Signal: 13. SFU assignment complete
+    Signal-->>Client: 14. Connection details: sfu_ip: "203.0.113.37" sfu_port: 3478 ice_servers: [...] auth_token: "xyz789"

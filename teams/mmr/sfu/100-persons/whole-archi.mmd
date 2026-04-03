@@ -1,0 +1,192 @@
+flowchart TB
+    subgraph SFU_Full ["COMPLETE SFU - ALL COMPONENTS"]
+        direction TB
+        
+        subgraph Layer1 ["LAYER 1: INGRESS - Packet Reception"]
+            Ports["UDP Ports: 10000-50000"]
+            RSS["RSS - Receive Side Scaling
+            Hardware spreads packets across CPU cores"]
+            
+            subgraph PerCore ["Per-Core Processing"]
+                Core0["CPU Core 0
+                Handles 50% of packets"]
+                Core1["CPU Core 1
+                Handles 50% of packets"]
+            end
+        end
+        
+        subgraph Layer2 ["LAYER 2: DEMULTIPLEXER - Stream Separation"]
+            Demux0["Demux Core 0
+            Extracts SSRC from each packet
+            Maps SSRC → Room ID"]
+            
+            Demux1["Demux Core 1
+            Same function"]
+            
+            RoomMap["ROOM MAP
+            SSRC Range → Room Pointer
+            0x01xxxxxx → Room A
+            0x02xxxxxx → Room B"]
+        end
+        
+        subgraph Layer3 ["LAYER 3: PER-ROOM VIRTUAL SFU"]
+            direction TB
+            
+            subgraph RoomA ["ROOM A - Virtual SFU Instance"]
+                
+                subgraph A_Ingress ["Room Ingress"]
+                    A_RoomDemux["Room-Level Demux
+                    SSRC → Stream ID"]
+                end
+                
+                subgraph A_Jitter ["Jitter Buffer Array"]
+                    A_JB1["Jitter Buffer - Stream 1001
+                    Person 1's incoming packets"]
+                    A_JB2["Jitter Buffer - Stream 1002
+                    Person 2's incoming packets"]
+                    A_JB3["... 98 more ..."]
+                end
+                
+                subgraph A_Tables ["Room Tables"]
+                    A_StreamMap["STREAM MAP
+                    SSRC → Publisher Info"]
+                    
+                    A_SubMatrix["SUBSCRIBER MATRIX
+                    100×100 bit matrix
+                    Bit[i][j] = j subscribes to i"]
+                    
+                    A_ClientMap["CLIENT MAP
+                    Client ID → IP/Port"]
+                    
+                    A_LayerMap["LAYER MAP
+                    Client[i].target[j] = quality"]
+                    
+                    A_DepMap["DEPENDENCY MAP (SVC)
+                    Layer dependencies"]
+                end
+                
+                subgraph A_BWE ["Bandwidth Estimator"]
+                    A_BWE_Table["BWE TABLE
+                    Per-client bandwidth estimates"]
+                    A_BWE_Updater["BWE UPDATER
+                    Processes RTCP every 100ms"]
+                end
+                
+                subgraph A_Speaker ["Active Speaker Detector"]
+                    A_AudioLevels["Audio Level Tracker
+                    All 100 participants"]
+                    A_SpeakerLogic["Speaker Logic
+                    Current: Person 37
+                    Recent: [12,45,78,23]"]
+                end
+                
+                subgraph A_Router ["Packet Router"]
+                    A_RouterCore["ROUTER ENGINE
+                    For each packet:
+                    1. Get subscriber mask
+                    2. Check bandwidth per sub
+                    3. Check quality targets
+                    4. Make 0-99 forwarding decisions"]
+                    
+                    A_SIMD["SIMD PROCESSOR
+                    Process 64 subscribers at once"]
+                end
+                
+                subgraph A_RTCP ["RTCP Handler"]
+                    A_RTCP_In["Incoming RTCP:
+                    • Receiver Reports
+                    • PLI (keyframe requests)
+                    • NACK (retransmission)"]
+                    
+                    A_RTCP_Out["Outgoing RTCP:
+                    • Forwarded PLI
+                    • Retransmissions
+                    • Sender Reports"]
+                end
+                
+                subgraph A_Simulcast ["Simulcast Controller"]
+                    A_SimLogic["For non-SVC streams:
+                    Select whole stream based on bandwidth"]
+                end
+                
+                subgraph A_SVC ["SVC Controller"]
+                    A_SVCLogic["For SVC streams:
+                    Layer-aware filtering
+                    Dependency validation"]
+                    
+                    A_LayerParser["Layer Parser
+                    Extracts S,T from each packet"]
+                end
+                
+                subgraph A_Egress ["Egress Queues"]
+                    A_EQ1["Queue - Person 1
+                    500ms buffer"]
+                    A_EQ2["Queue - Person 2
+                    500ms buffer"]
+                    A_EQ3["... 98 more ..."]
+                    
+                    A_RateLimiter["Rate Limiters
+                    Per-queue send pacing"]
+                end
+                
+                subgraph A_Header ["Header Rewriter"]
+                    A_HR["For each outgoing packet:
+                    • Rewrite sequence number
+                    • Adjust timestamp
+                    • Update SSRC if needed"]
+                end
+                
+                subgraph A_Monitor ["Monitor"]
+                    A_Stats["Statistics:
+                    • Packets in/out
+                    • Queue depths
+                    • Drop rates
+                    • Bandwidth usage"]
+                    
+                    A_Health["Health Checks:
+                    • Connection timeouts
+                    • Queue overflows"]
+                end
+                
+                %% Connections within Room A
+                A_Ingress --> A_Jitter
+                A_Jitter --> A_Router
+                A_Tables --> A_Router
+                A_BWE --> A_Router
+                A_Speaker --> A_Router
+                A_RTCP --> A_Router
+                A_Simulcast --> A_Router
+                A_SVC --> A_Router
+                A_Router --> A_Egress
+                A_Egress --> A_Header
+                A_Monitor <--> A_Router
+                A_Monitor <--> A_Egress
+            end
+            
+            subgraph RoomB ["ROOM B - Another Virtual SFU
+            (Identical structure, completely separate)"]
+            end
+        end
+        
+        subgraph Layer4 ["LAYER 4: GLOBAL EGRESS"]
+            GlobalSched["Global Scheduler"]
+            SendBatches["sendmmsg() Batching
+            Up to 20 packets per syscall"]
+            Network["To Internet"]
+        end
+        
+        %% Global connections
+        Ports --> RSS
+        RSS --> Core0
+        RSS --> Core1
+        Core0 --> Demux0
+        Core1 --> Demux1
+        Demux0 --> RoomMap
+        Demux1 --> RoomMap
+        RoomMap -- "SSRC 0x01xxxx" --> RoomA
+        RoomMap -- "SSRC 0x02xxxx" --> RoomB
+        
+        RoomA --> GlobalSched
+        RoomB --> GlobalSched
+        GlobalSched --> SendBatches --> Network
+    end

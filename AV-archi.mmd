@@ -1,0 +1,253 @@
+flowchart TD
+    %% ==================== CLIENT LAYER - DEVICES ====================
+    subgraph CLIENTS[CLIENT DEVICES AND APPLICATIONS]
+        direction TB
+        
+        Mobile[Mobile Apps<br/>iOS/Android/React Native]
+        Desktop[Desktop Apps<br/>Windows/macOS/Linux/Electron]
+        Web[Web Clients<br/>WebRTC/PWA/Extensions]
+        Hardware[Hardware Devices<br/>H.323/SIP/Room Systems]
+        
+        subgraph SDKs[Client SDK Components]
+            WebRTC[WebRTC Stack<br/>libWebRTC]
+            Capture[Media Capture<br/>getUserMedia]
+            AudioProc[Audio Processing<br/>WebAudio/Opus]
+            VideoCodec[Video Codecs<br/>H.264/VP8/AV1]
+            LocalRecord[Local Recording<br/>MediaRecorder API]
+            NAT[NAT Traversal<br/>ICE/STUN/TURN]
+            Encrypt[End-to-End Encryption<br/>DTLS-SRTP]
+        end
+    end
+
+    %% ==================== EDGE AND SIGNALING LAYER ====================
+    subgraph EDGE[GLOBAL EDGE INFRASTRUCTURE]
+        direction TB
+        
+        subgraph LoadBalance[Load Balancing and Routing]
+            DNS[DNS Load Balancer<br/>Route53/Azure Traffic Manager]
+            Anycast[Anycast Routing<br/>Cloudflare/Fastly]
+            WAF[Web Application Firewall<br/>Cloudflare/AWS WAF]
+            DDoS[DDoS Protection<br/>Cloudflare/AWS Shield]
+        end
+        
+        subgraph Signaling[Signaling and Control Plane]
+            WS[WebSocket Gateway<br/>WSS/Socket.io]
+            REST[REST API Gateway<br/>Kong/AWS API Gateway]
+            SIP[SIP Proxy<br/>Kamailio/OpenSIPS]
+            Presence[Presence Service<br/>Redis Pub/Sub]
+            Meeting[Meeting Orchestrator<br/>State Machine]
+        end
+        
+        subgraph Auth[Authentication and Security]
+            OAuth[OAuth 2.0 / OpenID Connect<br/>Auth0/Okta]
+            SSO[Enterprise SSO<br/>Azure AD/Google Auth]
+            JWT[JWT Token Service]
+            E2EE[E2E Key Exchange<br/>DTLS-SRTP]
+            RateLimit[Rate Limiting<br/>Token Bucket]
+        end
+    end
+
+    %% ==================== MEDIA PROCESSING CORE ====================
+    subgraph MEDIA[MEDIA PROCESSING AND ROUTING]
+        direction TB
+        
+        subgraph ZoneMgmt[Regional Zone Management]
+            ZoneCtrl[Zone Controller<br/>Orchestrator]
+            ResourceAlloc[Resource Allocator<br/>SFU Assignment]
+            HealthMon[Health Monitor<br/>Latency/Load Checks]
+            AutoScale[Auto-scaling<br/>Kubernetes/AWS ECS]
+        end
+        
+        subgraph SFU[SFU CLUSTER - Primary Media Router]
+            direction LR
+            SFU1[SFU Node 1<br/>Jitsi/Mediasoup]
+            SFU2[SFU Node 2<br/>Zoom MMR]
+            SFU3[SFU Node N<br/>Custom SFU]
+            
+            subgraph SFUInternal[SFU Internal Components]
+                Ingest[Ingest Pipeline<br/>SRTP/UDP]
+                Router[Stream Router<br/>Forwarding Logic]
+                Simulcast[Simulcast Handler<br/>Quality Layers]
+                BWE[Bandwidth Estimator<br/>GCC/SCReAM]
+                JitterBuf[Jitter Buffer<br/>NetEQ/PLC]
+                Telemetry[Telemetry<br/>Prometheus]
+            end
+        end
+        
+        subgraph MCU[MCU CLUSTER - Specialized Processors]
+            direction TB
+            RecMix[Recording Mixer<br/>Cloud Recordings]
+            BroadMix[Broadcast Mixer<br/>Webinar Streams]
+            Transcoder[Transcoder<br/>Codec Conversion]
+            Layout[Layout Composer<br/>Gallery/Speaker]
+            Effects[Video Effects<br/>Background Blur]
+            
+            subgraph MCUInternal[MCU Processing Pipeline]
+                Decode[Video Decoder<br/>HW Accelerated]
+                Composite[Frame Composer<br/>OpenGL/WebGL]
+                Encode[Video Encoder<br/>x264/NVENC]
+                AudioMix[Audio Mixer<br/>Opus/AAC]
+            end
+        end
+        
+        subgraph Gateways[Protocol Gateways]
+            H323[H.323 Gateway<br/>OpenH323]
+            SIPGW[SIP Gateway<br/>FreeSwitch]
+            PSTN[PSTN Gateway<br/>Twilio/Plivo]
+            RTMP[RTMP Gateway<br/>Streaming]
+        end
+        
+        subgraph CDN[CDN and Distribution]
+            Origin[Origin Server]
+            EdgeNodes[CDN Edge<br/>Cloudflare/Akamai]
+            Packager[HLS/DASH Packager]
+            WebRTC2HLS[WebRTC to HLS]
+        end
+    end
+
+    %% ==================== RECORDING PIPELINE ====================
+    subgraph RECORDING[RECORDING AND POST-PROCESSING]
+        direction TB
+        
+        subgraph Ingest[Recording Ingestion]
+            Scheduler[Recording Scheduler]
+            Selector[Active Speaker Selector]
+            Connector[Recording Connector<br/>MCU-based Mixer]
+        end
+        
+        subgraph Process[Recording Processing]
+            Transcode[Transcoding Engine<br/>FFmpeg/GStreamer]
+            AudioNorm[Audio Normalization]
+            Transcribe[Transcription<br/>Whisper/Deepgram]
+            Chapters[Chapter Generation<br/>AI Segmentation]
+            Thumbnail[Thumbnail Generator]
+        end
+        
+        subgraph Storage[Recording Storage]
+            Hot[Hot Storage<br/>SSD/NVMe]
+            Cold[Cold Storage<br/>S3/Blob]
+            EncryptStore[Encryption at Rest<br/>AES-256]
+            DRM[DRM Protection<br/>Widevine/PlayReady]
+            Download[Download Service<br/>Signed URLs]
+        end
+    end
+
+    %% ==================== DATA AND PERSISTENCE ====================
+    subgraph DATA[DATA AND PERSISTENCE LAYER]
+        direction TB
+        
+        subgraph DB[Databases]
+            UserDB[(User Profiles<br/>PostgreSQL)]
+            MeetingDB[(Meeting Metadata<br/>MongoDB)]
+            ChatDB[(Chat History<br/>Cassandra)]
+            AnalyticsDB[(Analytics<br/>ClickHouse)]
+        end
+        
+        subgraph Cache[Caching]
+            Redis[Redis Cluster<br/>Session State]
+            Memcache[Memcached<br/>Frequent Data]
+            CDNCache[CDN Cache<br/>Static Assets]
+        end
+        
+        subgraph Queue[Message Queues]
+            Kafka[Kafka<br/>Event Streaming]
+            RabbitMQ[RabbitMQ<br/>Task Distribution]
+            SQS[AWS SQS<br/>Decoupled Processing]
+        end
+    end
+
+    %% ==================== OBSERVABILITY ====================
+    subgraph OBSERVE[OBSERVABILITY AND OPERATIONS]
+        direction TB
+        
+        subgraph Metrics[Metrics]
+            Prom[Prometheus<br/>Time-Series]
+            StatsD[StatsD<br/>App Metrics]
+            CloudWatch[CloudWatch/Azure Monitor]
+        end
+        
+        subgraph Logging[Logging]
+            Fluent[Fluentd/Logstash<br/>Aggregation]
+            ES[Elasticsearch<br/>Storage]
+            Kibana[Kibana/Grafana<br/>Visualization]
+        end
+        
+        subgraph Tracing[Tracing]
+            Jaeger[Jaeger/Zipkin<br/>Request Tracing]
+            OpenTelemetry[OpenTelemetry<br/>Standard]
+        end
+        
+        subgraph Alert[Alerting]
+            Pager[PagerDuty/OpsGenie<br/>Incident Response]
+            Slack[Slack/Teams<br/>Notifications]
+        end
+    end
+
+    %% ==================== EXTERNAL INTEGRATIONS ====================
+    subgraph EXTERNAL[EXTERNAL SERVICES]
+        Calendar[Calendar APIs<br/>Google/Outlook]
+        Email[Email Services<br/>SendGrid/SES]
+        SMS[SMS Gateway<br/>Twilio]
+        Analytics[Analytics<br/>Google Analytics/Mixpanel]
+        CRM[CRM Integration<br/>Salesforce/HubSpot]
+    end
+
+    %% ==================== CONNECTIONS ====================
+    CLIENTS -->|1. DNS Lookup| LoadBalance
+    CLIENTS -->|2. WebSocket Connect| Signaling
+    CLIENTS -->|3. REST API Calls| REST
+    
+    Signaling -->|4. Validate| Auth
+    Auth -->|5. User Profile| DB
+    
+    Signaling -->|6. Create Meeting| Meeting
+    Meeting -->|7. Store Metadata| MeetingDB
+    Meeting -->|8. Cache Session| Redis
+    
+    Meeting -->|9. Request Resources| ZoneMgmt
+    ZoneMgmt -->|10. Assign SFU| SFU
+    
+    CLIENTS -->|11. Publish Media| SFU
+    
+    SFU -->|12. Forward to Participants| CLIENTS
+    
+    SFU -->|13. Active Speakers| RECORDING
+    RECORDING -->|14. Store Recording| Storage
+    
+    SFU -->|15. To Broadcast| MCU
+    MCU -->|16. Mixed Stream| CDN
+    CDN -->|17. HLS/DASH| CLIENTS
+    
+    Hardware -->|18. H.323/SIP| Gateways
+    Gateways -->|19. Translated WebRTC| SFU
+    
+    Meeting -->|20. Calendar Invites| Calendar
+    Meeting -->|21. Email Notifications| Email
+    Meeting -->|22. SMS Alerts| SMS
+    
+    CLIENTS -->|23. Client Telemetry| OBSERVE
+    MEDIA -->|24. Server Metrics| OBSERVE
+    EDGE -->|25. API Logs| OBSERVE
+    RECORDING -->|26. Job Status| OBSERVE
+    DATA -->|27. Query Performance| OBSERVE
+    
+    OBSERVE -->|28. Business Metrics| Analytics
+    Meeting -->|29. Usage Data| AnalyticsDB
+
+    %% ==================== STYLING ====================
+    classDef client fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef edge fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef media fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef recording fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    classDef data fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef observe fill:#e0f2f1,stroke:#006064,stroke-width:2px
+    classDef external fill:#fbe9e7,stroke:#bf360c,stroke-width:2px
+    
+    class CLIENTS,Mobile,Desktop,Web,Hardware,SDKs,WebRTC,Capture,AudioProc,VideoCodec,LocalRecord,NAT,Encrypt client
+    class EDGE,LoadBalance,DNS,Anycast,WAF,DDoS,Signaling,WS,REST,SIP,Presence,Meeting edge
+    class Auth,OAuth,SSO,JWT,E2EE,RateLimit edge
+    class MEDIA,ZoneMgmt,ZoneCtrl,ResourceAlloc,HealthMon,AutoScale,SFU,SFU1,SFU2,SFU3,SFUInternal,Ingest,Router,Simulcast,BWE,JitterBuf,Telemetry,MCU,RecMix,BroadMix,Transcoder,Layout,Effects,MCUInternal,Decode,Composite,Encode,AudioMix,Gateways,H323,SIPGW,PSTN,RTMP,CDN,Origin,EdgeNodes,Packager,WebRTC2HLS media
+    class RECORDING,Ingest,Scheduler,Selector,Connector,Process,Transcode,AudioNorm,Transcribe,Chapters,Thumbnail,Storage,Hot,Cold,EncryptStore,DRM,Download recording
+    class DATA,DB,UserDB,MeetingDB,ChatDB,AnalyticsDB,Cache,Redis,Memcache,CDNCache,Queue,Kafka,RabbitMQ,SQS data
+    class OBSERVE,Metrics,Prom,StatsD,CloudWatch,Logging,Fluent,ES,Kibana,Tracing,Jaeger,OpenTelemetry,Alert,Pager,Slack observe
+    class EXTERNAL,Calendar,Email,SMS,Analytics,CRM external

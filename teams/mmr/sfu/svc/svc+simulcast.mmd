@@ -1,0 +1,76 @@
+flowchart TB
+    subgraph CompleteSFU ["COMPLETE SFU ARCHITECTURE - Simulcast + SVC"]
+        direction TB
+        
+        subgraph Global ["GLOBAL LAYER"]
+            Ingress["🌐 INGRESS
+            UDP Ports: 10000-50000"]
+            
+            Demux["🔀 GLOBAL DEMUX
+            SSRC → Room Router"]
+        end
+        
+        subgraph RoomRouter ["PER-ROOM ROUTER"]
+            RoomIngress["Room Ingress"]
+            
+            StreamClassifier["STREAM CLASSIFIER
+            • Examines codec from SDP
+            • Determines stream type"]
+        end
+        
+        subgraph ParallelPaths ["PARALLEL PROCESSING PATHS"]
+            direction TB
+            
+            subgraph SimulcastPath ["PATH 1: SIMULCAST PROCESSING"]
+                SimSSRC["Multiple SSRCs per publisher"]
+                
+                SimJitter["JITTER BUFFER
+                (Standard per stream)"]
+                
+                SimRouter["SIMULCAST ROUTER
+                • Select WHOLE stream
+                • Based on bandwidth"]
+                
+                SimTables["SIMULCAST TABLES
+                • Stream → Subscribers
+                • Per-stream BWE"]
+            end
+            
+            subgraph SVCPath ["PATH 2: SVC PROCESSING"]
+                SVCSSRC["Single SSRC per publisher"]
+                
+                SVCJitter["SVC JITTER BUFFER
+                • Layer-aware
+                • Dependency tracking"]
+                
+                SVCRouter["SVC ROUTER
+                • Select PACKETS by layer
+                • Per-packet decisions"]
+                
+                SVCTables["SVC TABLES
+                • Layer Map
+                • Dependency Map
+                • Per-subscriber targets"]
+            end
+        end
+        
+        subgraph DecisionEngine ["DECISION ENGINE
+        Routes to appropriate path based on codec"]
+        
+        end
+        
+        subgraph CommonEgress ["COMMON EGRESS"]
+            EgressQueues["Per-subscriber output queues"]
+            RateLimiter["Rate limiters"]
+        end
+        
+        Ingress --> Demux --> RoomIngress
+        RoomIngress --> StreamClassifier
+        StreamClassifier --> DecisionEngine
+        
+        DecisionEngine -->|s23| SimulcastPath
+        DecisionEngine -->|s24| SVCPath
+        
+        SimulcastPath --> CommonEgress
+        SVCPath --> CommonEgress
+    end

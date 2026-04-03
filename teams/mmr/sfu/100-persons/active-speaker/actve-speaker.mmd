@@ -1,0 +1,35 @@
+flowchart TB
+    subgraph Reality ["WHAT SFU ACTUALLY SENDS"]
+        direction TB
+        
+        Title["For a 100-person meeting, each user receives:"]
+        
+        Current["1 HIGH QUALITY STREAM (1.5 Mbps)
+        - The person currently speaking
+        - Full resolution, full frame rate
+        - This is the main video they watch"]
+        
+        Recent["4-5 MEDIUM QUALITY STREAMS (500 Kbps each)
+        - People who spoke recently
+        - Lower resolution, lower frame rate
+        - Shown as smaller thumbnails"]
+        
+        Others["94-95 LOW QUALITY STREAMS (150 Kbps each)
+        - Everyone else in the meeting
+        - Very low resolution (thumbnail size)
+        - Updated at lower frame rate"]
+        
+        Total["TOTAL DOWNLOAD PER USER:
+        1.5 Mbps + (5 × 0.5 Mbps) + (94 × 0.15 Mbps)
+        = 1.5 + 2.5 + 14.1 = 18.1 Mbps"]
+        
+        Current --> Total
+        Recent --> Total
+        Others --> Total
+        
+        Note["18 Mbps is achievable on:
+        ✅ Good WiFi
+        ✅ Cable internet
+        ✅ Fiber
+        ⚠️ 4G might need reduction"]
+    end

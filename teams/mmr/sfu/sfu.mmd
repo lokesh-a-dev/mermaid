@@ -1,0 +1,72 @@
+flowchart TB
+    subgraph Participants ["PEOPLE (Participants)"]
+        A["👤 Person A<br/>Sends Video"]
+        B["👤 Person B<br/>Sends Video"]
+        C["👤 Person C<br/>Sends Video"]
+        D["👤 Person D<br/>Sends Video"]
+    end
+
+    subgraph SFU ["SFU - THE MEGAPHONE HOLDER"]
+        direction TB
+        
+        subgraph Step1 ["STEP 1: Receive"]
+            Ingress["📥 RECEIVER<br/>• Gets video from everyone<br/>• Listens on ports 10000-20000"]
+        end
+        
+        subgraph Step2 ["STEP 2: Process (Simple Checks)"]
+            Jitter["⏱️ JITTER BUFFER<br/>• Fixes out-of-order packets<br/>• Example: Packets 3,1,2 → 1,2,3"]
+            Router["🗺️ ROUTER<br/>• Looks up who wants what<br/>• Checks internal maps"]
+        end
+        
+        subgraph Step3 ["STEP 3: Smart Decisions"]
+            BWE["📊 BANDWIDTH ESTIMATOR<br/>• Checks internet speed<br/>• "Person B has slow internet""]
+            Simulcast["🎚️ SIMULCAST CONTROLLER<br/>• "Send lower quality to B""]
+        end
+        
+        subgraph Step4 ["STEP 4: Send"]
+            Egress["📤 SENDER<br/>• Copies video for each person<br/>• Sends to ports 20000-30000"]
+        end
+        
+        subgraph Maps ["INTERNAL NOTEBOOKS (Maps)"]
+            StreamMap["📒 STREAM MAP<br/>Who sent what?"]
+            SubMap["📗 SUBSCRIBER MAP<br/>Who wants what?"]
+            ClientMap["📘 CLIENT MAP<br/>Where to send?"]
+        end
+    end
+
+    subgraph Output ["PEOPLE Receive"]
+        A2["👤 Person A<br/>Sees B,C,D"]
+        B2["👤 Person B<br/>Sees A,C,D"]
+        C2["👤 Person C<br/>Sees A,B,D"]
+        D2["👤 Person D<br/>Sees A,B,C"]
+    end
+
+    %% Flow
+    A -- "1. Sends video" --> Ingress
+    B -- "1. Sends video" --> Ingress
+    C -- "1. Sends video" --> Ingress
+    D -- "1. Sends video" --> Ingress
+    
+    Ingress --> Jitter
+    Jitter --> Router
+    
+    Router <--> StreamMap
+    Router <--> SubMap
+    Router <--> ClientMap
+    
+    Router --> BWE
+    BWE --> Simulcast
+    Simulcast --> Egress
+    
+    Egress -- "2. Sends A's video" --> B2
+    Egress -- "2. Sends A's video" --> C2
+    Egress -- "2. Sends A's video" --> D2
+    Egress -- "3. Sends B's video" --> A2
+    Egress -- "3. Sends B's video" --> C2
+    Egress -- "3. Sends B's video" --> D2
+    Egress -- "4. Sends C's video" --> A2
+    Egress -- "4. Sends C's video" --> B2
+    Egress -- "4. Sends C's video" --> D2
+    Egress -- "5. Sends D's video" --> A2
+    Egress -- "5. Sends D's video" --> B2
+    Egress -- "5. Sends D's video" --> C2

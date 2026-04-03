@@ -1,0 +1,134 @@
+flowchart TB
+    subgraph Clients ["Client Devices"]
+        A1["Participant A<br/>(Laptop)"]
+        A2["Participant B<br/>(Mobile)"]
+        A3["Participant C<br/>(Desktop)"]
+        A4["Participant D<br/>(Web Browser)"]
+    end
+
+    subgraph Edge ["Edge Layer - Global PoP"]
+        LB["Load Balancer<br/>& Geo-DNS"]
+        SC["Signaling Controller<br/>(WebSocket/WSS)"]
+    end
+
+    subgraph Control ["Control Plane"]
+        ZC["Zone Controller<br/>(Orchestration)"]
+        RM["Room Manager<br/>(Session State)"]
+        AM["Auth Manager<br/>(User Validation)"]
+        ZC <--> RM
+        ZC <--> AM
+    end
+
+    subgraph MediaPlane ["Media Plane - Core Processing"]
+        direction TB
+        
+        subgraph SFU_Cluster ["SFU Cluster (Primary Media Path)"]
+            SFU1["SFU Node 1<br/>- Stream Forwarding<br/>- Bandwidth Estimation<br/>- Simulcast Layer Selection"]
+            SFU2["SFU Node 2<br/>- Packet Routing<br/>- PLI/FIR Handling<br/>- NACK/RTX"]
+            SFU3["SFU Node 3<br/>- Stream Forwarding<br/>- Congestion Control"]
+        end
+
+        subgraph MCU_Engine ["MCU Processing Engine"]
+            direction TB
+            
+            Decoder["Video Decoder Pool<br/>- H.264/VP8/AV1 Decode"]
+            AudioMix["Audio Mixer<br/>- Per-participant mixing<br/>- Echo cancellation prep"]
+            
+            subgraph VideoProc ["Video Processor"]
+                Compositor["Video Compositor<br/>- Layout Engine<br/>- Grid/PIP/Speaker View"]
+                Scaler["Scaler/Rotator<br/>- Resolution conversion<br/>- Aspect ratio correction"]
+                Overlay["Overlay Engine<br/>- Participant names<br/>- Active speaker indicator"]
+            end
+            
+            Encoder["Video Encoder Pool<br/>- H.264/VP8/AV1 Encode<br/>- Quality tier encoding"]
+            
+            Decoder --> Compositor
+            AudioMix --> AudioOut["Audio Output Buffer"]
+            Compositor --> Scaler
+            Scaler --> Overlay
+            Overlay --> Encoder
+        end
+
+        subgraph Recording ["Recording & Storage"]
+            RecCtrl["Recording Controller<br/>- Session management"]
+            RecProc["Recording Processor<br/>- Stream capture"]
+            
+            subgraph Storage ["Storage Layer"]
+                direction TB
+                TempStore["Temporary Buffer<br/>(Raw Streams - SSD/NVMe)"]
+                ProcQueue["Processing Queue<br/>(Post-meeting jobs)"]
+                PermStore["Permanent Storage<br/>(S3/Blob Storage/File Server)"]
+            end
+            
+            RecCtrl --> RecProc
+            RecProc --> TempStore
+            TempStore --> ProcQueue
+            ProcQueue --> PermStore
+        end
+    end
+
+    subgraph TURN_Infra ["Fallback Infrastructure"]
+        TURN1["TURN Server 1<br/>(Europe)"]
+        TURN2["TURN Server 2<br/>(US East)"]
+        TURN3["TURN Server 3<br/>(Asia)"]
+    end
+
+    subgraph PostProc ["Post-Processing Jobs"]
+        FFmpeg["FFmpeg Engine<br/>- Final composition<br/>- Compression<br/>- Watermarking"]
+        AI["AI Processing<br/>- Transcription<br/>- Chapter detection<br/>- Speaker identification"]
+        FFmpeg --> PermStore
+        AI --> PermStore
+    end
+
+    %% Connection Flow
+    A1 & A2 & A3 & A4 --> LB
+    LB --> SC
+    SC --> ZC
+    ZC --> SFU1 & SFU2 & SFU3
+    ZC --> MCU_Engine
+    
+    %% SFU Primary Path
+    A1 --> SFU1
+    A2 --> SFU2
+    A3 --> SFU3
+    
+    %% Inter-SFU Communication
+    SFU1 <--> SFU2
+    SFU2 <--> SFU3
+    
+    %% SFU to MCU paths for specific services
+    SFU1 -- "Recording Feed" --> RecCtrl
+    SFU2 -- "Large Webinar Stream" --> Decoder
+    SFU3 -- "Broadcast Output" --> Encoder
+    
+    %% MCU Output back to SFU
+    Encoder --> SFU1
+    
+    %% TURN Fallback
+    A1 -.-> TURN1 -.-> SFU1
+    A2 -.-> TURN2 -.-> SFU2
+    A3 -.-> TURN3 -.-> SFU3
+    
+    %% Recording flow to storage
+    RecProc --> TempStore
+    TempStore --> FFmpeg
+    
+    %% Post-processing to storage
+    ProcQueue --> PermStore
+    
+    %% Styling
+    classDef client fill:#e1f5fe,stroke:#01579b
+    classDef control fill:#fff3e0,stroke:#ff6f00
+    classDef sfu fill:#e8f5e8,stroke:#1b5e20
+    classDef mcu fill:#f3e5f5,stroke:#4a148c
+    classDef storage fill:#ffe0b0,stroke:#bf360c
+    classDef turn fill:#ffebee,stroke:#b71c1c
+    classDef post fill:#e0f2f1,stroke:#00695c
+    
+    class A1,A2,A3,A4 client
+    class LB,SC,ZC,RM,AM control
+    class SFU1,SFU2,SFU3 sfu
+    class Decoder,AudioMix,Compositor,Scaler,Overlay,Encoder,RecCtrl,RecProc mcu
+    class TempStore,ProcQueue,PermStore storage
+    class TURN1,TURN2,TURN3 turn
+    class FFmpeg,AI post

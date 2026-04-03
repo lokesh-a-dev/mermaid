@@ -1,0 +1,96 @@
+flowchart TB
+    subgraph RoomA_Full ["VIRTUAL SFU - ROOM A (Complete Instance)"]
+        direction TB
+        
+        subgraph A_IngressBlock ["INGRESS (Room A)"]
+            A_In["Receives ONLY packets with SSRC 0x01xxxxxx"]
+        end
+        
+        subgraph A_JitterBlock ["JITTER BUFFERS (Room A)"]
+            A_J1["Jitter for Stream 0x010001<br/>Last Seq: 1234, Missing: none"]
+            A_J2["Jitter for Stream 0x010002<br/>Last Seq: 5678, Missing: [5679]"]
+            A_J3["Jitter for Stream 0x010003<br/>Last Seq: 9012, Missing: none"]
+            A_J4["Jitter for Stream 0x010004<br/>Last Seq: 3456, Missing: none"]
+        end
+        
+        subgraph A_TablesBlock ["TABLES (Room A Only)"]
+            A_StreamMap["
+            STREAM MAP (Room A):
+            ┌──────────┬──────────────┐
+            │ SSRC     │ Publisher    │
+            ├──────────┼──────────────┤
+            │ 0x010001 │ A            │
+            │ 0x010002 │ B            │
+            │ 0x010003 │ C            │
+            │ 0x010004 │ D            │
+            └──────────┴──────────────┘
+            "]
+            
+            A_SubMap["
+            SUBSCRIBER MAP (Room A):
+            ┌──────────┬─────────────┐
+            │ Stream   │ Subscribers │
+            ├──────────┼─────────────┤
+            │ 0x010001 │ [B, C, D]   │
+            │ 0x010002 │ [A, C, D]   │
+            │ 0x010003 │ [A, B, D]   │
+            │ 0x010004 │ [A, B, C]   │
+            └──────────┴─────────────┘
+            "]
+            
+            A_ClientMap["
+            CLIENT MAP (Room A):
+            ┌─────┬───────────────┬──────┐
+            │ ID  │ IP            │ Port │
+            ├─────┼───────────────┼──────┤
+            │ A   │ 203.0.113.10  │ 3478 │
+            │ B   │ 203.0.113.25  │ 3479 │
+            │ C   │ 198.51.100.42 │ 3480 │
+            │ D   │ 192.168.1.100 │ 3481 │
+            └─────┴───────────────┴──────┘
+            "]
+            
+            A_LayerMap["
+            LAYER MAP (Room A):
+            ┌─────┬──────────┬─────────┐
+            │ Cli │ Stream   │ Layer   │
+            ├─────┼──────────┼─────────┤
+            │ B   │ 0x010001 │ MEDIUM  │
+            │ C   │ 0x010001 │ HIGH    │
+            │ D   │ 0x010001 │ LOW     │
+            └─────┴──────────┴─────────┘
+            "]
+        end
+        
+        subgraph A_BWEBlock ["BANDWIDTH ESTIMATORS (Room A)"]
+            A_BWE1["Client A BWE: 2.5 Mbps"]
+            A_BWE2["Client B BWE: 850 Kbps"]
+            A_BWE3["Client C BWE: 2.2 Mbps"]
+            A_BWE4["Client D BWE: 300 Kbps"]
+        end
+        
+        subgraph A_SimBlock ["SIMULCAST CONTROLLER (Room A)"]
+            A_Sim["Layer selection logic using Room A's BWE only"]
+        end
+        
+        subgraph A_RTCPBlock ["RTCP HANDLER (Room A)"]
+            A_RTCP["Processes RTCP from Room A clients only"]
+        end
+        
+        subgraph A_RouterBlock ["PACKET ROUTER (Room A)"]
+            A_Router["Routes packets using Room A's tables only"]
+        end
+        
+        subgraph A_EgressBlock ["EGRESS QUEUES (Room A)"]
+            A_EQ1["Queue for A"]
+            A_EQ2["Queue for B"]
+            A_EQ3["Queue for C"]
+            A_EQ4["Queue for D"]
+        end
+        
+        A_IngressBlock --> A_JitterBlock --> A_RouterBlock
+        A_RouterBlock <--> A_TablesBlock
+        A_RouterBlock --> A_BWEBlock --> A_SimBlock --> A_RouterBlock
+        A_RouterBlock <--> A_RTCPBlock
+        A_RouterBlock --> A_EgressBlock
+    end

@@ -1,0 +1,22 @@
+flowchart TB
+    subgraph Step3 ["STEP 3: Packet Router"]
+        direction TB
+        
+        Packet["Packet from A<br/>SSRC=1001"] --> Lookup1["Look up in Stream Map"]
+        
+        Lookup1 --> StreamMap["Stream Map:<br/>1001 → Publisher A"]
+        
+        StreamMap --> Lookup2["Look up in Subscriber Map"]
+        
+        Lookup2 --> SubMap["Subscriber Map:<br/>Stream 1001 → [B, C, D]"]
+        
+        SubMap --> Copy["Make copies:"]
+        
+        Copy --> CopyB["Copy 1 → Client B queue"]
+        Copy --> CopyC["Copy 2 → Client C queue"]
+        Copy --> CopyD["Copy 3 → Client D queue"]
+        
+        CopyB --> QueueB["Queue B"]
+        CopyC --> QueueC["Queue C"]
+        CopyD --> QueueD["Queue D"]
+    end

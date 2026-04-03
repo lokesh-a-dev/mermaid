@@ -1,0 +1,99 @@
+flowchart TB
+    subgraph Clients ["CLIENT DEVICES"]
+        C1["① Participant A<br/>(Speaker)"]
+        C2["② Participant B<br/>(Viewer)"]
+        C3["③ Participant C<br/>(Viewer)"]
+        C4["④ Participant D<br/>(Mobile User)"]
+    end
+
+    subgraph Entry ["ENTRY & CONTROL"]
+        E1["⑤ Load Balancer<br/>- Distributes traffic"]
+        E2["⑥ Signaling Server<br/>- Join/leave messages<br/>- Room state"]
+        E3["⑦ Zone Controller<br/>- Assigns media servers<br/>- Load balancing"]
+    end
+
+    subgraph MediaServers ["MEDIA SERVER FARM"]
+        direction TB
+        
+        SFU["⑧ SFU (Selective Forwarding Unit)<br/>━━━━━━━━━━━━━━━━━━━━━━━━━━━<br/>• Receives 1 stream from each user<br/>• Forwards streams to others<br/>• No decoding/modification<br/>• Used for: Live interactive calls"]
+        
+        subgraph MCU ["⑨ MCU (Multipoint Control Unit)"]
+            direction TB
+            M1["⑨A Decoder Pool<br/>• H.264/VP8 → Raw YUV"]
+            M2["⑨B Audio Mixer<br/>• Mix audio streams<br/>• Remove own audio"]
+            M3["⑨C Video Compositor<br/>• Grid layout (2x2, 3x3)<br/>• Speaker view + PIP"]
+            M4["⑨D Encoder Pool<br/>• Raw YUV → H.264/VP8"]
+        end
+        
+        REC["⑩ Recording Engine<br/>• Captures streams<br/>• Creates MP4 files"]
+    end
+
+    subgraph Storage ["STORAGE INFRASTRUCTURE"]
+        S1["⑪ Temporary Buffer<br/>• SSD/NVMe (fast)<br/>• Raw stream storage"]
+        S2["⑫ Permanent Storage<br/>• Cloud S3 / Azure Blob<br/>• File server / NAS"]
+    end
+
+    subgraph Fallback ["FALLBACK INFRASTRUCTURE"]
+        T1["⑬ TURN Relay<br/>• Forwards media when<br/>  direct connection fails"]
+    end
+
+    %% MAIN FLOW - NUMBERS SHOW SEQUENCE
+    C1 -- "1. Send stream" --> SFU
+    C2 -- "1. Send stream" --> SFU
+    C3 -- "1. Send stream" --> SFU
+    C4 -- "1. Send stream" --> SFU
+    
+    C1 -- "2. Join request" --> E1
+    C2 -- "2. Join request" --> E1
+    C3 -- "2. Join request" --> E1
+    C4 -- "2. Join request" --> E1
+    
+    E1 -- "3. Forward request" --> E2
+    E2 -- "4. Get server assignment" --> E3
+    E3 -- "5. Return media server IP" --> E2
+    E2 -- "6. Send connection details" --> C1
+    E2 -- "6. Send connection details" --> C2
+    E2 -- "6. Send connection details" --> C3
+    E2 -- "6. Send connection details" --> C4
+    
+    %% SFU FORWARDING PATH (Normal operation)
+    SFU -- "7. Forward stream" --> C2
+    SFU -- "7. Forward stream" --> C3
+    SFU -- "7. Forward stream" --> C4
+    SFU -- "7. Forward stream" --> C1
+    
+    %% RECORDING PATH
+    SFU -- "8. Duplicate to recording" --> REC
+    
+    %% MCU PATH (When needed)
+    SFU -. "9. Route to MCU (special cases)" .-> M1
+    M1 -- "10. Raw frames" --> M2
+    M2 -- "11. Mixed audio" --> M3
+    M3 -- "12. Composited video" --> M4
+    M4 -- "13. Encoded stream" --> REC
+    M4 -. "13. Encoded stream" .-> C4
+    
+    %% STORAGE PATH
+    REC -- "14. Write recording" --> S1
+    S1 -- "15. Post-process" --> S2
+    
+    %% FALLBACK PATH
+    C4 -. "16. Direct connection fails" .-> T1
+    T1 -. "17. Relay through TURN" .-> SFU
+
+    %% STYLING
+    classDef client fill:#e3f2fd,stroke:#0d47a1,stroke-width:2px
+    classDef entry fill:#fff8e1,stroke:#ff6f00,stroke-width:2px
+    classDef sfu fill:#e8f5e9,stroke:#1b5e20,stroke-width:2px
+    classDef mcu fill:#fce4ec,stroke:#880e4f,stroke-width:2px
+    classDef rec fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef storage fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef fallback fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    
+    class C1,C2,C3,C4 client
+    class E1,E2,E3 entry
+    class SFU sfu
+    class M1,M2,M3,M4 mcu
+    class REC rec
+    class S1,S2 storage
+    class T1 fallback

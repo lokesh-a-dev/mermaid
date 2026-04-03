@@ -1,0 +1,1 @@
+RTCP (RTP Control Protocol) carries metadata about the media stream—statistics, feedback, and control information. It's the "control channel" that accompanies RTP.s

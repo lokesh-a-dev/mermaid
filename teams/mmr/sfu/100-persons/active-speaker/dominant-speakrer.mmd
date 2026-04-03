@@ -1,0 +1,12 @@
+flowchart TD
+    A[For each participant<br/>compute activity scores] --> B[Sort by long-term score]
+    B --> C{Highest score<br/>significantly higher?}
+    C -->|Yes| D[Select as dominant speaker]
+    C -->|No| E[Check medium-term scores]
+    E --> F{Highest medium<br/>score?}
+    F -->|Yes| G[Select as dominant speaker]
+    F -->|No| H[Fallback to round-robin<br/>or previous speaker]
+    
+    D --> I[Broadcast to all clients]
+    G --> I
+    H --> I

@@ -1,0 +1,81 @@
+sequenceDiagram
+    participant Pub as Publisher #37
+    participant Ingress as 1. Ingress
+    participant Demux as 2. Demux
+    participant Jitter as 3. Jitter Buffer
+    participant SMap as 4. Stream Map
+    participant SubMat as 5. Subscriber Matrix
+    participant LayerMap as 6. Layer Map
+    participant BWE as 7. Bandwidth Est
+    participant Speaker as 8. Speaker Detector
+    participant Router as 9. Packet Router
+    participant Sim as 10. Simulcast/SVC
+    participant RTCP as 11. RTCP Handler
+    participant Queue as 12. Egress Queue
+    participant Header as 13. Header Rewriter
+    participant Monitor as 14. Monitor
+    participant Sub as Subscriber #12
+
+    Note over Pub,Sub: THE COMPLETE JOURNEY - ONE PACKET
+    
+    Pub->>Ingress: 1. Packet arrives (SSRC=1037, Seq=1234)
+    
+    Ingress->>Ingress: 2. RSS sends to Core 0
+    Ingress->>Demux: 3. Raw packet to Demux
+    
+    Demux->>Demux: 4. Extract SSRC=1037 → high byte 0x01 → Room A
+    Demux->>Jitter: 5. Route to Room A's jitter buffer for stream 1037
+    
+    Jitter->>SMap: 6. Look up stream info
+    SMap-->>Jitter: 7. Stream 1037 = Person 37, VP9 SVC
+    
+    Jitter->>Jitter: 8. Insert at index, check sequence, check dependencies
+    Jitter->>Router: 9. Release packet (with layer info S=2,T=2)
+    
+    Router->>SubMat: 10. Get subscriber mask for Person 37
+    SubMat-->>Router: 11. 99-bit mask (everyone except 37)
+    
+    Router->>LayerMap: 12. Get target qualities for all subscribers
+    LayerMap-->>Router: 13. target[12]=HIGH, target[45]=MEDIUM, target[78]=LOW...
+    
+    Router->>BWE: 14. Verify bandwidth estimates
+    BWE-->>Router: 15. Client12: 5.2 Mbps (confirmed HIGH)
+    
+    Router->>Speaker: 16. Check active speaker status
+    Speaker-->>Router: 17. Person 37 is CURRENT speaker
+    
+    Router->>Sim: 18. Check SVC requirements
+    Sim-->>Router: 19. Layer dependencies satisfied
+    
+    Router->>Router: 20. For Client 12 (target HIGH):
+        Check: packet.S=2 <= target.S=2 ✓
+        Check: packet.T=2 <= target.T=2 ✓
+        Dependencies ✓
+        → Forward to Client 12
+    
+    Router->>Router: 21. For Client 45 (target MEDIUM):
+        Check: packet.S=2 <= target.S=1? ✗
+        → Drop (will get MEDIUM packet instead)
+    
+    Router->>Router: 22. Process all 99 subscribers using SIMD
+    Router->>Router: 23. Result: 30 get this packet, 68 drop
+    
+    Router->>Queue: 24. Push copy to Client 12's egress queue
+    
+    Queue->>Queue: 25. Add to ring buffer at head position
+    Queue->>Monitor: 26. Update queue stats
+    
+    Queue->>Header: 27. Pop packet for sending
+    
+    Header->>Header: 28. Rewrite sequence: 5678 → 5679
+    Header->>Header: 29. Rewrite timestamp: adjust for clock drift
+    Header->>Header: 30. Update checksum
+    
+    Header->>Sub: 31. Send to Client 12 (via sendmmsg batch)
+    
+    RTCP->>BWE: 32. (Later) RTCP report from Client 12 updates BWE
+    BWE->>LayerMap: 33. Update target qualities if needed
+    
+    Monitor->>Monitor: 34. Record stats: +1 packet sent to Client 12
+    
+    Note over Pub,Sub: TOTAL TIME: < 1 millisecond

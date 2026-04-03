@@ -1,0 +1,13 @@
+┌─────────────────────────────────┐
+│ RTP PACKET                      │
+├─────────────────────────────────┤
+│ Header:                         │
+│   - Sequence: 1234              │ (Which packet number)
+│   - Timestamp: 98765            │ (When was this frame)
+│   - SSRC: 5678                  │ (Who sent this - A's ID)
+├─────────────────────────────────┤
+│ Payload:                        │
+│   - Small piece of video        │ (Actual video data)
+│   - H.264 encoded               │ (Compressed)
+└─────────────────────────────────┘
+

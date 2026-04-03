@@ -1,0 +1,106 @@
+flowchart TB
+    subgraph MCUPath_Full ["PATH A: MCU MIXED RECORDING - EVERY STEP"]
+        direction TB
+        
+        subgraph Step1 ["STEP 1: SFU SENDS STREAMS TO MCU"]
+            SFU["SFU"] -- "Stream A (H.264)" --> MCUIngress["MCU INGRESS"]
+            SFU -- "Stream B (H.264)" --> MCUIngress
+            SFU -- "Stream C (VP8)" --> MCUIngress
+            SFU -- "Stream D (H.264)" --> MCUIngress
+        end
+        
+        subgraph Step2 ["STEP 2: MCU DECODE - Uncompress Everything"]
+            MCUIngress --> DecodePool["DECODE POOL"]
+            
+            DecodePool --> DecA["H.264 Decoder A<br/>720p → Raw YUV"]
+            DecodePool --> DecB["H.264 Decoder B<br/>720p → Raw YUV"]
+            DecodePool --> DecC["VP8 Decoder C<br/>480p → Raw YUV"]
+            DecodePool --> DecD["H.264 Decoder D<br/>360p → Raw YUV"]
+            
+            DecA --> RawA["Raw YUV - 1280x720"]
+            DecB --> RawB["Raw YUV - 1280x720"]
+            DecC --> RawC["Raw YUV - 854x480"]
+            DecD --> RawD["Raw YUV - 640x360"]
+        end
+        
+        subgraph Step3 ["STEP 3: PRE-PROCESSING - Make Everything Compatible"]
+            RawA --> Scaler["VIDEO SCALER"]
+            RawB --> Scaler
+            RawC --> Scaler
+            RawD --> Scaler
+            
+            Scaler --> Unified["All streams scaled to 640x360"]
+            
+            Unified --> ColorCorrection["COLOR CORRECTION<br/>• Adjust brightness<br/>• Balance white point"]
+            
+            ColorCorrection --> FPSNorm["FPS NORMALIZER<br/>• All at 30 fps"]
+            
+            AudioA["Opus Audio A"] --> AudioPre["AUDIO PRE-PROCESSOR<br/>• Normalize volume<br/>• Noise reduction"]
+            AudioB["Opus Audio B"] --> AudioPre
+            AudioC["Opus Audio C"] --> AudioPre
+            AudioD["Opus Audio D"] --> AudioPre
+        end
+        
+        subgraph Step4 ["STEP 4: MIXING ENGINE - Create the Composite"]
+            
+            subgraph VideoCompositor ["VIDEO COMPOSITOR"]
+                direction TB
+                
+                Canvas["Create Canvas: 1280x720"]
+                
+                PlaceA["Place A at (0,0) - 640x360"]
+                PlaceB["Place B at (640,0) - 640x360"]
+                PlaceC["Place C at (0,360) - 640x360"]
+                PlaceD["Place D at (640,360) - 640x360"]
+                
+                Borders["Add 2px white borders"]
+            end
+            
+            subgraph AudioMixer ["AUDIO MIXER"]
+                Sum["Sum all audio streams"]
+                
+                SubA["For final mix: A+B+C+D"]
+                Note["Note: This is for recording only<br/>Not per-participant like live"]
+            end
+            
+            PreProcessedVideo --> VideoCompositor
+            PreProcessedAudio --> AudioMixer
+        end
+        
+        subgraph Step5 ["STEP 5: OVERLAY ENGINE - Add Information"]
+            VideoCompositor --> Overlay
+            
+            Overlay --> Names["Add name labels:<br/>'Alice', 'Bob', 'Carol', 'Dave'"]
+            Overlay --> RecIndicator["Add '● REC' in corner"]
+            Overlay --> Timestamp["Add timestamp: 10:47 AM"]
+            Overlay --> SpeakerGlow["Glow around active speaker"]
+        end
+        
+        subgraph Step6 ["STEP 6: ENCODE - Compress the Final Product"]
+            Overlay --> EncoderPool["ENCODER POOL"]
+            
+            EncoderPool --> EncH264["H.264 ENCODER<br/>• 1280x720<br/>• 3 Mbps<br/>• 30 fps<br/>• Keyframe every 2s"]
+            
+            EncoderPool --> EncH265["H.265 ENCODER (optional)<br/>• Better compression<br/>• For 4K storage"]
+            
+            AudioMixer --> AudioEnc["AAC ENCODER<br/>• 128 Kbps<br/>• Stereo<br/>• 48 kHz"]
+        end
+        
+        subgraph Step7 ["STEP 7: PACKAGE INTO MP4"]
+            EncH264 --> Muxer["MP4 MUXER"]
+            AudioEnc --> Muxer
+            
+            Muxer --> MP4["meeting_123_partial.mp4"]
+            
+            MP4 --> Metadata["Add metadata:<br/>• Creation time<br/>• Duration<br/>• Resolution"]
+        end
+        
+        subgraph Step8 ["STEP 8: WRITE TO TEMP STORAGE"]
+            MP4 --> TempWriter["TEMP STORAGE WRITER"]
+            TempWriter --> NVMe["NVMe SSD ARRAY"]
+            
+            NVMe --> WriteStats["Writing at ~3 Mbps<br/>1 hour = ~1.35 GB"]
+        end
+        
+        Step1 --> Step2 --> Step3 --> Step4 --> Step5 --> Step6 --> Step7 --> Step8
+    end

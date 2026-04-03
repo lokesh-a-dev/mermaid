@@ -1,0 +1,36 @@
+sequenceDiagram
+    participant PubA as Publisher in Room A
+    participant Global as Global Ingress/Demux
+    participant RoomA as Virtual SFU (Room A)
+    participant RoomB as Virtual SFU (Room B)
+    participant SubB as Subscriber in Room B
+
+    Note over PubA,SubB: PACKET FROM ROOM A
+    
+    PubA->>Global: 1. Send packet (SSRC=0x01ABCDEF)
+    
+    Global->>Global: 2. Extract SSRC high byte = 0x01
+    Global->>Global: 3. Look up in ssrc_to_room[0x01] → Room A
+    
+    Global->>RoomA: 4. Route to Room A's virtual SFU
+    
+    RoomA->>RoomA: 5. Process in Room A's components:
+        Note right of RoomA: • Room A Ingress<br/>• Room A Jitter Buffer<br/>• Room A Tables (look up subscribers)<br/>• Room A Router<br/>• Room A BWE<br/>• Room A Simulcast
+    
+    RoomA->>RoomA: 6. Forward to Room A's subscribers
+    
+    Note over RoomA,RoomB: NO PACKETS EVER GO TO ROOM B
+    
+    RoomB->>RoomB: 7. (Room B completely unaware, processing its own packets)
+    
+    Note over PubA,SubB: PACKET FROM ROOM B (simultaneously)
+    
+    SubB->>Global: 8. Send packet (SSRC=0x02ABCDEF)
+    
+    Global->>Global: 9. Extract SSRC high byte = 0x02
+    Global->>Global: 10. Look up in ssrc_to_room[0x02] → Room B
+    
+    Global->>RoomB: 11. Route to Room B's virtual SFU
+    
+    RoomB->>RoomB: 12. Process in Room B's components:
+        Note right of RoomB: • Room B Ingress<br/>• Room B Jitter Buffer<br/>• Room B Tables (look up subscribers)<br/>• Room B Router<br/>• Room B BWE

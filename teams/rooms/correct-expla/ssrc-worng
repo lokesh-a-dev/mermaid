@@ -1,0 +1,9 @@
+Why Encoding Room ID in SSRC is Bad
+
+    Collisions: What if two rooms accidentally use the same encoded ID?
+
+    Client control: Clients choose SSRCs, not servers
+
+    Dynamics: SSRCs can change during a call
+
+    Scalability: You'd be limited to 256 rooms (8 bits)

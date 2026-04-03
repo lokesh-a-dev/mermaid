@@ -1,0 +1,52 @@
+flowchart TB
+    subgraph RTCP_Detail ["RTCP HANDLER - Control Protocol Processing"]
+        direction TB
+        
+        Incoming["INCOMING RTCP PACKETS
+        From all 100 clients
+        Every 500ms per client
+        200 RTCP packets/sec total"]
+        
+        Parse["PARSE RTCP TYPE"]
+        
+        Parse -- "Receiver Report" --> RR["RECEIVER REPORT
+        Contains:
+        • Fraction lost
+        • Cumulative lost
+        • Extended highest sequence
+        • Jitter
+        • RTT"]
+        
+        RR --> BWE["Send to Bandwidth Estimator"]
+        
+        Parse -- "PLI" --> PLI["PICTURE LOSS INDICATION
+        'I lost the video, send keyframe'"]
+        
+        PLI --> ForwardPLI["Forward to Publisher
+        'Please send a keyframe'"]
+        
+        Parse -- "NACK" --> NACK["NEGATIVE ACKNOWLEDGMENT
+        'I missed packet 1234'"]
+        
+        NACK --> CheckCache["Check retransmission cache
+        (Store last 100ms of packets)"]
+        
+        CheckCache -- "Found" --> Retransmit["Retransmit packet"]
+        CheckCache -- "Not found" --> Ignore["Ignore (too old)"]
+        
+        Parse -- "FIR" --> FIR["FULL INTRA REQUEST
+        'Send keyframe NOW'"]
+        
+        FIR --> Urgent["Forward urgently to publisher"]
+        
+        Outgoing["OUTGOING RTCP
+        • Forwarded PLI/FIR
+        • Retransmitted packets
+        • Sender Reports (every 500ms)"]
+        
+        Incoming --> Parse
+        Parse --> RR --> BWE
+        Parse --> PLI --> ForwardPLI --> Outgoing
+        Parse --> NACK --> CheckCache --> Retransmit --> Outgoing
+        Parse --> FIR --> Urgent --> Outgoing
+    end

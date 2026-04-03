@@ -1,0 +1,40 @@
+flowchart TB
+    subgraph Simulcast_Detail ["SIMULCAST CONTROLLER - Multiple Stream Selection"]
+        direction TB
+        
+        Streams["PUBLISHER SENDS 3 STREAMS:
+        SSRC=1001: HIGH (720p, 1.5 Mbps)
+        SSRC=1002: MEDIUM (480p, 500 Kbps)
+        SSRC=1003: LOW (360p, 150 Kbps)"]
+        
+        Table["SIMULCAST MAPPING TABLE:
+        ┌──────────┬────────────┬──────────┐
+        │ SSRC     │ Quality    │ Bitrate  │
+        ├──────────┼────────────┼──────────┤
+        │ 1001     │ HIGH       │ 1.5 Mbps │
+        │ 1002     │ MEDIUM     │ 500 Kbps │
+        │ 1003     │ LOW        │ 150 Kbps │
+        └──────────┴────────────┴──────────┘"]
+        
+        Decision["FOR EACH SUBSCRIBER S:
+        target = layer_map[p][s]
+        
+        if target == HIGH:
+            Forward SSRC=1001 packets to S
+        elif target == MEDIUM:
+            Forward SSRC=1002 packets to S
+        else:
+            Forward SSRC=1003 packets to S"]
+        
+        Example["EXAMPLE:
+        Subscriber 12 (fiber): target=HIGH
+            → Gets SSRC=1001 packets
+        
+        Subscriber 45 (4G): target=MEDIUM
+            → Gets SSRC=1002 packets
+        
+        Subscriber 78 (slow): target=LOW
+            → Gets SSRC=1003 packets"]
+        
+        Streams --> Table --> Decision --> Example
+    end

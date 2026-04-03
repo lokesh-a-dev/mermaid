@@ -1,0 +1,20 @@
+flowchart TB
+    Join["Participant joins 'abc-123-xyz'"] --> Zone["Zone Controller"]
+    
+    Zone --> CheckDB["Check database:
+    Room 'abc-123-xyz' exists"]
+    
+    Zone --> LoadBalance["Check SFU loads:
+    SFU-1: 45% capacity
+    SFU-2: 80% capacity
+    SFU-3: 30% capacity ← SELECTED"]
+    
+    Zone --> Assign["Assign room to SFU-3
+    Store in database:
+    room 'abc-123-xyz' → SFU-3"]
+    
+    Assign --> TellSFU["Tell SFU-3:
+    'You now host room abc-123-xyz'"]
+    
+    TellSFU --> SFUMemory["SFU-3 creates room object
+    in memory for fast access"]

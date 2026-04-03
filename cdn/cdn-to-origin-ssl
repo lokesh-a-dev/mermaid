@@ -1,0 +1,45 @@
+┌──────────┐
+│  USER    │
+└──────────┘
+     │
+     │ 1. Login request (username/password)
+     │    Encrypted with CDN's SSL certificate
+     ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  CDN EDGE SERVER                                                │
+│                                                                 │
+│  2. SSL Offloading: Decrypts the request                        │
+│                                                                 │
+│  3. Forwards request to origin (with original user IP, headers) │
+│     (CDN does NOT check credentials)                            │
+└─────────────────────────────────────────────────────────────────┘
+     │
+     │ 4. Forwarded request
+     ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  YOUR ORIGIN                                                    │
+│                                                                 │
+│  5. Checks username/password against database                   │
+│                                                                 │
+│  6. If valid → Creates session, sets cookie                     │
+│                                                                 │
+│  7. Returns response with Set-Cookie header                     │
+└─────────────────────────────────────────────────────────────────┘
+     │
+     │ 8. Response with session cookie
+     ▼
+┌─────────────────────────────────────────────────────────────────┐
+│  CDN EDGE SERVER                                                │
+│                                                                 │
+│  9. Forwards response to user (may cache or not)                │
+│     (CDN typically does NOT cache authentication responses)     │
+└─────────────────────────────────────────────────────────────────┘
+     │
+     │ 10. Response with session cookie
+     ▼
+┌──────────┐
+│  USER    │
+│                                                                 │
+│ 11. Browser stores cookie                                       │
+│ 12. Subsequent requests include cookie automatically            │
+└──────────┘

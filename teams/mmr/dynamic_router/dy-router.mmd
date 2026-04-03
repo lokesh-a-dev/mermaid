@@ -1,0 +1,24 @@
+---
+id: 3a1148d4-8c30-438a-9ce0-63b437f68859
+---
+flowchart LR
+    subgraph RouterLogic ["DYNAMIC ROUTER DECISION PROCESS"]
+        A["Incoming Stream"] --> B{Check Destination}
+        
+        B --> C{Is destination a<br/>normal PC/App?}
+        C -- "Yes" --> D["Route via SFU (direct)"]
+        
+        B --> E{Is destination a<br/>mobile device?}
+        E -- "Yes" --> F["Check network speed"]
+        F -- "Good (>1 Mbps)" --> D
+        F -- "Slow (<500 Kbps)" --> G["Route via MCU<br/>for transcoding"]
+        
+        B --> H{Is destination a<br/>legacy SIP device?}
+        H -- "Yes" --> I["Route via MCU<br/>for protocol conversion"]
+        
+        B --> J{Is recording ON?}
+        J -- "Yes" --> K["Duplicate to Recording<br/>(SFU or MCU path)"]
+        
+        B --> L{Is this a webinar?}
+        L -- "Yes" --> M["Route via MCU → Streaming"]
+    end

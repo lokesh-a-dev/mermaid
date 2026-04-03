@@ -1,0 +1,174 @@
+flowchart TB
+    subgraph "COMPLETE COMPONENT STACK - NUMBERED FLOW"
+        direction TB
+        
+        subgraph Client[CLIENT-SIDE]
+            A1[Media Capture<br/>Camera/Mic]
+            A2[Codec Encoder<br/>H.264/VP8/Opus]
+            A3[NetEQ/Jitter Buffer<br/>Receive-side smoothing]
+            A4[ICE/STUN/TURN<br/>NAT Traversal]
+            A5[Layout Manager<br/>Gallery/Speaker View]
+            A6[getStats<br/>Quality Monitoring]
+            A7[SRTP Encrypt/Decrypt<br/>Media Encryption]
+        end
+        
+        subgraph Signaling[SIGNALING & CONTROL PLANE]
+            B1[Focus Factory<br/>Conference Creation]
+            B2[Meeting Service<br/>Room Management]
+            B3[SIP/SDP Handler<br/>Protocol Negotiation]
+            B4[Join Manager<br/>Participant Admission]
+            B5[Presence Service<br/>Online Status]
+            B6[Participant Registry<br/>Who's in the call]
+        end
+        
+        subgraph Network[NETWORK INFRASTRUCTURE]
+            N1[STUN Server<br/>Public IP Discovery]
+            N2[TURN Server<br/>Relay when direct fails]
+            N3[Load Balancer<br/>Distribute traffic]
+            N4[Firewall/NAT<br/>Security/Translation]
+        end
+        
+        subgraph MediaServers[MEDIA SERVERS - CORE]
+            direction TB
+            C1[SFU - Selective Forwarding Unit<br/>Receives & forwards streams]
+            C2[MCU - Multipoint Control Unit<br/>Decodes, mixes, re-encodes]
+            C3[TURN Relay Server<br/>Packet forwarding only]
+            C4[Recording Connector<br/>Captures streams for recording]
+            C5[Stream Registry<br/>Maps SSRC to participants]
+            C6[Active Speaker Detector<br/>Identifies dominant speaker]
+        end
+        
+        subgraph Processing[PROCESSING SERVICES - ADVANCED]
+            direction TB
+            D1[Transcoder<br/>Convert between codecs]
+            D2[AI Transcription<br/>Speech-to-Text]
+            D3[Recording Mixer<br/>Combine streams into one]
+            D4[Video Compositor<br/>Create grid/layouts]
+            D5[AI Meeting Summarizer<br/>Generate summaries]
+            D6[Background Processor<br/>Virtual backgrounds]
+        end
+        
+        subgraph Storage[STORAGE & DELIVERY]
+            E1[(Cloud Storage<br/>S3/Azure Blob)]
+            E2[(CDN Cache<br/>Edge POPs)]
+            E3[(Database<br/>Metadata/Users)]
+            E4[(Analytics DB<br/>Call Quality Data)]
+        end
+        
+        subgraph External[EXTERNAL SYSTEMS]
+            F1[Legacy H.323/SIP<br/>Room Systems]
+            F2[PSTN Gateway<br/>Phone Networks]
+            F3[Calendar Service<br/>Outlook/Google]
+            F4[Email/SMS<br/>Notifications]
+        end
+
+        %% ==================== CONNECTION FLOWS ====================
+        
+        %% Phase 1: Pre-Call Setup (1-7)
+        Client -->|"1. DNS Lookup"| N3
+        N3 -->|"2. Route to Signaling"| B2
+        Client -->|"3. Authentication"| B2
+        B2 -->|"4. Validate User"| E3
+        B2 -->|"5. Create/Fetch Meeting"| B1
+        B1 -->|"6. Store Meeting Info"| E3
+        B2 -->|"7. Notify Participants"| B4
+        
+        %% Phase 2: ICE/NAT Traversal (8-13)
+        Client -->|"8. STUN Request"| N1
+        N1 -->|"9. Return Public IP"| Client
+        Client -->|"10. TURN Allocation"| N2
+        N2 -->|"11. Relay Candidate"| Client
+        Client -->|"12. Exchange ICE Candidates"| B3
+        B3 -->|"13. Forward Candidates"| Client
+        
+        %% Phase 3: Media Publishing (14-20)
+        Client -->|"14. Publish Media (SRTP/UDP)"| N4
+        N4 -->|"15. Forward to Ingress"| N3
+        N3 -->|"16. Route to SFU"| C1
+        C1 -->|"17. Register Stream"| C5
+        C5 -->|"18. Map to Room"| B6
+        C1 -->|"19. Detect Active Speaker"| C6
+        C6 -->|"20. Update UI"| Client
+        
+        %% Phase 4: SFU Forwarding (21-26)
+        C1 -->|"21. Determine Recipients"| C1
+        C1 -->|"22a. Forward to Peer 1"| Client
+        C1 -->|"22b. Forward to Peer 2"| Client
+        C1 -->|"22c. Forward to Peer N"| Client
+        Client -->|"23. RTCP Quality Reports"| C1
+        C1 -->|"24. Adjust Forwarding"| C1
+        Client -->|"25. Render via Layout"| A5
+        Client -->|"26. Monitor Quality"| A6
+        
+        %% Phase 5: MCU Processing (27-35) - When features need mixing
+        C1 -->|"27. Send to MCU (for recording)"| C2
+        C1 -->|"28. Send to MCU (for compositing)"| C2
+        
+        C2 -->|"29. Decode Streams"| C2
+        C2 -->|"30. Mix/Composite"| C2
+        C2 -->|"31. Re-encode"| C2
+        
+        C2 -->|"32. Send to Recording"| C4
+        C2 -->|"33. Send to Transcoder"| D1
+        C2 -->|"34. Send to Compositor"| D4
+        
+        D4 -->|"35. Send Mixed Stream"| Client
+        
+        %% Phase 6: Recording Pipeline (36-44)
+        C4 -->|"36. Capture Streams"| D3
+        D3 -->|"37. Mix Audio/Video"| D3
+        D3 -->|"38. Encode MP4"| D3
+        D3 -->|"39. Store Recording"| E1
+        
+        D1 -->|"40. Transcribe Audio"| D2
+        D2 -->|"41. Generate Text"| D5
+        D5 -->|"42. Create Summary"| D5
+        D5 -->|"43. Store AI Results"| E3
+        
+        E1 -->|"44. CDN for Playback"| E2
+        
+        %% Phase 7: External Integrations (45-50)
+        External -->|"45. Legacy Device Joins"| F1
+        F1 -->|"46. H.323/SIP to WebRTC"| C3
+        C3 -->|"47. Translated Streams"| C1
+        
+        F2 -->|"48. Phone User Dial-in"| External
+        F2 -->|"49. Audio Bridge"| C2
+        
+        B2 -->|"50. Send Invites"| F3
+        F3 -->|"51. Calendar Events"| Client
+        
+        %% Phase 8: Analytics & Monitoring (52-57)
+        Client -->|"52. Client Telemetry"| A6
+        A6 -->|"53. Send Metrics"| E4
+        
+        C1 -->|"54. Server Metrics"| E4
+        C2 -->|"55. MCU Stats"| E4
+        B2 -->|"56. API Logs"| E4
+        
+        E4 -->|"57. Dashboard/Alerting"| Admin[Admin Console]
+        
+        %% Phase 9: Call Termination (58-62)
+        Client -->|"58. BYE (End Call)"| B2
+        B2 -->|"59. Remove Participant"| B6
+        B2 -->|"60. Release Resources"| C1
+        C1 -->|"61. Cleanup Streams"| C5
+        B2 -->|"62. Store Call Records"| E3
+    end
+
+    %% ==================== STYLING ====================
+    classDef client fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef signaling fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef network fill:#e0f2f1,stroke:#006064,stroke-width:2px
+    classDef media fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef process fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    classDef storage fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef external fill:#fbe9e7,stroke:#bf360c,stroke-width:2px
+    
+    class Client,A1,A2,A3,A4,A5,A6,A7 client
+    class Signaling,B1,B2,B3,B4,B5,B6 signaling
+    class Network,N1,N2,N3,N4 network
+    class MediaServers,C1,C2,C3,C4,C5,C6 media
+    class Processing,D1,D2,D3,D4,D5,D6 process
+    class Storage,E1,E2,E3,E4 storage
+    class External,F1,F2,F3,F4 external

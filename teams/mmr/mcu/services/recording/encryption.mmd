@@ -1,0 +1,66 @@
+flowchart TB
+    subgraph Encryption ["ENCRYPTION FLOW IN RECORDING MCU"]
+        
+        subgraph Key_Exchange_Phase ["KEY EXCHANGE (DTLS-SRTP)"]
+            KE1["Client A ↔ MCU: DTLS Handshake
+            • Diffie-Hellman key exchange
+            • Certificate verification
+            → Results in KEY_A_MCU"]
+            
+            KE2["Client B ↔ MCU: DTLS Handshake
+            → Results in KEY_B_MCU"]
+            
+            KE3["Client C ↔ MCU: DTLS Handshake
+            → Results in KEY_C_MCU"]
+            
+            KE4["Client D ↔ MCU: DTLS Handshake
+            → Results in KEY_D_MCU"]
+            
+            Note["Keys are 128-bit SRTP master keys
+            Never transmitted - derived from DH"]
+        end
+        
+        subgraph Receive_Phase ["RECEIVE ENCRYPTED STREAMS"]
+            R1["Packet from A: 🔐 Encrypted with KEY_A_MCU"]
+            R2["Packet from B: 🔐 Encrypted with KEY_B_MCU"]
+            R3["Packet from C: 🔐 Encrypted with KEY_C_MCU"]
+            R4["Packet from D: 🔐 Encrypted with KEY_D_MCU"]
+        end
+        
+        subgraph Decrypt_Phase ["DECRYPT IN MCU"]
+            D1["KEY_A_MCU → 🔓 Decrypt A's packet
+            → Plaintext RTP packet"]
+            
+            D2["KEY_B_MCU → 🔓 Decrypt B's packet"]
+            
+            D3["KEY_C_MCU → 🔓 Decrypt C's packet"]
+            
+            D4["KEY_D_MCU → 🔓 Decrypt D's packet"]
+        end
+        
+        subgraph Process_Phase ["PROCESS (Now in plaintext)"]
+            P1["Decode H.264/VP8 → Raw YUV"]
+            P2["Scale all to 640x360"]
+            P3["Compose 2x2 grid"]
+            P4["Add overlays"]
+            P5["Encode H.264"]
+        end
+        
+        subgraph Storage_Encryption ["RE-ENCRYPT FOR STORAGE"]
+            S1["Storage Key (KMS managed)
+            • AES-256 encryption
+            • Different from session keys
+            • Managed by Key Management Service"]
+            
+            S2["🔐 Encrypt final MP4
+            • meeting_123.mp4 encrypted
+            • Only accessible via KMS"]
+        end
+        
+        Key_Exchange_Phase --> Receive_Phase --> Decrypt_Phase --> Process_Phase --> Storage_Encryption
+        
+        Note_Key["KEY INSIGHT:
+        MCU temporarily has plaintext during processing
+        But re-encrypts before storage
+        Session keys (KEY_x_MCU) are discarded after meeting"]
+    end

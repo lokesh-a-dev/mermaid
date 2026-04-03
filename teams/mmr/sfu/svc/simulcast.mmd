@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant Pub as Publisher
+    participant SFU as SFU (Simulcast)
+    participant SubB as Subscriber B (Good)
+    participant SubC as Subscriber C (Medium)
+    participant SubD as Subscriber D (Poor)
+
+    Note over Pub,SubD: PUBLISHER SENDS 3 SEPARATE STREAMS
+    
+    Pub->>SFU: 1. HIGH stream packet (SSRC=1001, Seq=1000)
+    Pub->>SFU: 2. MEDIUM stream packet (SSRC=1002, Seq=2000)
+    Pub->>SFU: 3. LOW stream packet (SSRC=1003, Seq=3000)
+    
+    Note over SFU: SFU looks at SSRC to identify stream
+    
+    SFU->>SFU: 4. SSRC=1001 → HIGH stream
+    SFU->>SFU: 5. Check BWE: B can get HIGH, C gets MEDIUM, D gets LOW
+    
+    SFU->>SubB: 6. Forward HIGH packet to B
+    SFU->>SubC: 7. Forward MEDIUM packet to C
+    SFU->>SubD: 8. Forward LOW packet to D
+    
+    Note over Pub,SubD: DECISION IS PER-STREAM, not per-packet

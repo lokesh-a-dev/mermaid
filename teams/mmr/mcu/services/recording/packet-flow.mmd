@@ -1,0 +1,84 @@
+sequenceDiagram
+    participant ClientA as Client A
+    participant SFU as SFU
+    participant Signal as Signaling Server
+    participant Zone as Zone Controller
+    participant MCU_Pool as MCU Pool
+    participant MCU as MCU Instance
+    participant KMS as Key Management Service
+    participant Storage as Cloud Storage
+
+    Note over ClientA,Storage: PHASE 1: RECORDING INITIATION
+    
+    ClientA->>Signal: 1. Host clicks "Record"
+    Signal->>Zone: 2. Request MCU for recording
+    
+    Zone->>MCU_Pool: 3. Check available MCUs
+    MCU_Pool-->>Zone: 4. MCU-37 available (g4dn.xlarge, T4 GPU)
+    
+    Zone->>MCU: 5. Spawn recording session for Room 123
+    MCU-->>Zone: 6. Ready, connection details
+    
+    Zone-->>Signal: 7. MCU assigned
+    Signal-->>ClientA: 8. "Recording started" confirmation
+    
+    Note over ClientA,MCU: PHASE 2: KEY ESTABLISHMENT (DTLS)
+    
+    MCU->>ClientA: 9. DTLS Handshake with Client A
+    ClientA->>MCU: 10. DTLS Handshake complete
+    Note over ClientA,MCU: KEY_A_MCU established
+    
+    MCU->>ClientB: 11. DTLS Handshake with Client B
+    ClientB->>MCU: 12. KEY_B_MCU established
+    
+    MCU->>ClientC: 13. DTLS Handshake with Client C
+    ClientC->>MCU: 14. KEY_C_MCU established
+    
+    MCU->>ClientD: 15. DTLS Handshake with Client D
+    ClientD->>MCU: 16. KEY_D_MCU established
+    
+    MCU->>KMS: 17. Store session keys securely (for compliance)
+    KMS-->>MCU: 18. Keys stored with access policy
+    
+    Note over ClientA,MCU: PHASE 3: RECORDING (Every 33ms)
+    
+    loop Every 33ms (30 fps)
+        ClientA->>SFU: 19. 🔐 Encrypted frame (KEY_A_SFU)
+        ClientB->>SFU: 20. 🔐 Encrypted frame (KEY_B_SFU)
+        ClientC->>SFU: 21. 🔐 Encrypted frame (KEY_C_SFU)
+        ClientD->>SFU: 22. 🔐 Encrypted frame (KEY_D_SFU)
+        
+        SFU->>SFU: 23. Route to live participants
+        
+        SFU->>MCU: 24. 🔐 Duplicate to MCU (KEY_A_MCU)
+        SFU->>MCU: 25. 🔐 Duplicate to MCU (KEY_B_MCU)
+        SFU->>MCU: 26. 🔐 Duplicate to MCU (KEY_C_MCU)
+        SFU->>MCU: 27. 🔐 Duplicate to MCU (KEY_D_MCU)
+        
+        MCU->>MCU: 28. 🔓 Decrypt all 4 with respective keys
+        MCU->>MCU: 29. Decode H.264/VP8 → Raw YUV (GPU)
+        MCU->>MCU: 30. Scale all to 640x360 (GPU)
+        MCU->>MCU: 31. Compose 2x2 grid on 1280x720 canvas (GPU)
+        MCU->>MCU: 32. Add overlays: names, REC indicator, timestamp
+        MCU->>MCU: 33. Mix audio (CPU)
+        MCU->>MCU: 34. Encode H.264 1280x720 @ 3 Mbps (GPU)
+        MCU->>MCU: 35. Append to temp MP4 file (NVMe)
+    end
+    
+    Note over ClientA,MCU: PHASE 4: MEETING ENDS
+    
+    ClientA->>Signal: 36. Meeting ends
+    Signal->>SFU: 37. Stop sending to MCU
+    SFU->>MCU: 38. Last packets sent
+    
+    MCU->>MCU: 39. Finalize MP4 (write moov atom, close file)
+    
+    MCU->>Storage: 40. Upload to cloud storage (S3)
+    Storage->>Storage: 41. Apply lifecycle policy (hot → cold)
+    
+    MCU->>KMS: 42. Delete session keys (if not needed for compliance)
+    
+    Storage->>Signal: 43. Recording ready, URL: https://cloud.com/rec/123
+    Signal->>ClientA: 44. Email: "Your recording is ready"
+    
+    MCU->>MCU_Pool: 45. Release instance back to pool

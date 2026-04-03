@@ -1,0 +1,31 @@
+flowchart TB
+    subgraph RoomLifecycle ["COMPLETE ROOM LIFECYCLE"]
+        direction TB
+        
+        subgraph Create ["1. ROOM CREATION"]
+            User["User clicks 'New Meeting'"] --> API["API Request to Signaling Server"]
+            API --> GenerateID["Generate unique Room ID"]
+            GenerateID --> StoreDB["Store in Database"]
+            StoreDB --> ReturnID["Return Room ID to creator"]
+        end
+        
+        subgraph Join ["2. PARTICIPANTS JOIN"]
+            Participant["Participant with Room ID"] --> Validate["Validate Room exists"]
+            Validate --> CheckCapacity["Check room capacity"]
+            CheckCapacity --> AddToRoom["Add to room participant list"]
+            AddToRoom --> NotifyOthers["Notify existing participants"]
+        end
+        
+        subgraph Active ["3. ACTIVE MEETING"]
+            RoomState["Room State maintained in Memory"]
+            RoomState --> ParticipantList["Participant list"]
+            RoomState --> StreamMap["Stream mappings"]
+            RoomState --> MediaServer["Assigned Media Server (MMR)"]
+        end
+        
+        subgraph End ["4. ROOM ENDS"]
+            LastLeave["Last participant leaves"] --> Cleanup["Clean up resources"]
+            Cleanup --> Archive["Archive to database (optional)"]
+            Cleanup --> FreeMMR["Free MMR resources"]
+        end
+    end

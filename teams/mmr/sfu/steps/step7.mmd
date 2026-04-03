@@ -1,0 +1,12 @@
+flowchart LR
+    subgraph Step7 ["STEP 7: Header Rewriting [citation:6]"]
+        A["Incoming packet from A:<br/>Seq=1234, SSRC=1001, TS=98765"]
+        
+        B["For subscriber B, SFU must rewrite:"]
+        
+        B --> C["Sequence Number:<br/>Must be contiguous for B"]
+        B --> D["Timestamp:<br/>May need adjustment"]
+        B --> E["Header Extensions:<br/>Match B's negotiated extensions"]
+        
+        C --> F["Outgoing to B:<br/>Seq=5678 (B's sequence space)"]
+    end

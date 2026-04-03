@@ -1,0 +1,66 @@
+sequenceDiagram
+    participant Client as Client
+    participant Signal as Signaling Server
+    participant Zone as Zone Controller
+    participant SFU as SFU Core
+    participant MCU as MCU Pool
+    participant Rec as Recording Service
+    participant Stream as Streaming Service
+    participant Storage as Cloud Storage
+
+    Note over Client,Storage: PHASE 1: CONNECTION SETUP
+    
+    Client->>Signal: 1. Join meeting
+    Signal->>Zone: 2. Request server
+    Zone-->>Signal: 3. Assign SFU
+    Signal-->>Client: 4. Connection details
+    
+    Note over Client,SFU: PHASE 2: KEY ESTABLISHMENT
+    
+    Client->>SFU: 5. DTLS handshake → KEY_C_SFU
+    Client->>MCU: 6. DTLS handshake → KEY_C_MCU (if recording)
+    
+    Note over Client,MCU: PHASE 3: LIVE MEETING (SFU Path)
+    
+    loop Every 33ms
+        Client->>SFU: 7. 🔐 Encrypted with KEY_C_SFU
+        SFU->>SFU: 8. Decrypt, route, re-encrypt
+        SFU->>Others: 9. 🔐 Forward to other clients
+    end
+    
+    Note over Client,MCU: PHASE 4: RECORDING (MCU Path)
+    
+    alt Recording Enabled
+        SFU->>MCU: 10. 🔐 Duplicate stream (encrypted with KEY_C_MCU)
+        MCU->>MCU: 11. 🔓 Decrypt with KEY_C_MCU
+        MCU->>MCU: 12. Decode, mix, compose
+        MCU->>MCU: 13. Encode, 🔐 re-encrypt
+        MCU->>Rec: 14. Send to recording
+        Rec->>Storage: 15. Store encrypted recording
+    end
+    
+    Note over Client,MCU: PHASE 5: TRANSCODING (MCU Path)
+    
+    alt Mobile Client Needs Lower Quality
+        SFU->>MCU: 16. 🔐 Route to MCU (encrypted)
+        MCU->>MCU: 17. 🔓 Decrypt
+        MCU->>MCU: 18. Transcode 1080p → 480p
+        MCU->>MCU: 19. 🔐 Re-encrypt
+        MCU->>Client: 20. Send optimized stream
+    end
+    
+    Note over Client,MCU: PHASE 6: STREAMING (MCU Path)
+    
+    alt Webinar Mode
+        SFU->>MCU: 21. 🔐 All streams to MCU
+        MCU->>MCU: 22. Create single composite
+        MCU->>Stream: 23. Send to streaming service
+        Stream->>CDN: 24. Distribute to thousands
+    end
+    
+    Note over Client,MCU: PHASE 7: MEETING ENDS
+    
+    Client->>Signal: 25. Leave meeting
+    Signal->>SFU: 26. Clean up
+    Signal->>MCU: 27. Stop recording
+    MCU->>Storage: 28. Finalize recording

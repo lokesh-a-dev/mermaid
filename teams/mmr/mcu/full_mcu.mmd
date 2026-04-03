@@ -1,0 +1,103 @@
+flowchart TB
+    subgraph Input ["INPUT STAGE - Raw Streams"]
+        direction LR
+        S1["Stream A<br/>H.264 720p"]
+        S2["Stream B<br/>VP8 480p"]
+        S3["Stream C<br/>H.265 1080p"]
+        S4["Stream D<br/>Opus Audio"]
+    end
+
+    subgraph MCU ["MCU - MULTIPOINT CONTROL UNIT"]
+        direction TB
+        
+        subgraph Stage1 ["STAGE 1: DECODE (Compressed → Raw)"]
+            Dec1["📥 DECODER POOL A<br/>H.264 Decoder<br/>720p → Raw YUV"]
+            Dec2["📥 DECODER POOL B<br/>VP8 Decoder<br/>480p → Raw YUV"]
+            Dec3["📥 DECODER POOL C<br/>H.265 Decoder<br/>1080p → Raw YUV"]
+            Dec4["📥 DECODER POOL D<br/>Opus Decoder<br/>Audio → Raw PCM"]
+        end
+        
+        subgraph Stage2 ["STAGE 2: PRE-PROCESSING"]
+            PreV["🎬 VIDEO PRE-PROCESSOR<br/>• Scale all to same size<br/>• Color correction<br/>• FPS normalization"]
+            PreA["🎵 AUDIO PRE-PROCESSOR<br/>• Gain control<br/>• Noise suppression<br/>• Voice detection"]
+        end
+        
+        subgraph Stage3 ["STAGE 3: MIXING ENGINE (The Heart)"]
+            direction LR
+            
+            subgraph AudioMix ["AUDIO MIXER"]
+                AM1["Mix all streams"]
+                AM2["Remove own audio<br/>(per participant)"]
+                AM3["Normalize volume"]
+            end
+            
+            subgraph VideoComp ["VIDEO COMPOSITOR"]
+                VC1["LAYOUT ENGINE<br/>• Grid (1x1 to 5x5)<br/>• Speaker + PIP<br/>• Custom layouts"]
+                VC2["BLENDING ENGINE<br/>• Alpha compositing<br/>• Borders/shadows"]
+                VC3["OVERLAY ENGINE<br/>• Participant names<br/>• Active speaker glow<br/>• Mute icons"]
+            end
+        end
+        
+        subgraph Stage4 ["STAGE 4: POST-PROCESSING"]
+            PostV["🎬 VIDEO PROCESSOR<br/>• Add watermarks<br/>• Apply filters<br/>• Crop/rotate"]
+            PostA["🎵 AUDIO PROCESSOR<br/>• Echo cancellation<br/>• Background noise removal"]
+        end
+        
+        subgraph Stage5 ["STAGE 5: ENCODE (Raw → Compressed)"]
+            Enc1["📤 ENCODER POOL A<br/>H.264 Encoder<br/>For modern devices"]
+            Enc2["📤 ENCODER POOL B<br/>H.265 Encoder<br/>For 4K streams"]
+            Enc3["📤 ENCODER POOL C<br/>VP8 Encoder<br/>For WebRTC"]
+            Enc4["📤 ENCODER POOL D<br/>Opus Encoder<br/>For audio"]
+        end
+        
+        subgraph Control ["CONTROL PLANE"]
+            Ctrl["🎮 MCU CONTROLLER<br/>• Layout decisions<br/>• Quality settings<br/>• Resource allocation"]
+            Monitor["📊 PERFORMANCE MONITOR<br/>• CPU/GPU usage<br/>• Memory tracking<br/>• Stream stats"]
+        end
+    end
+
+    subgraph Output ["OUTPUT STAGE - Processed Streams"]
+        O1["Mixed Stream 1<br/>Grid view for Recording"]
+        O2["Mixed Stream 2<br/>Speaker view for Streaming"]
+        O3["Transcoded Stream<br/>480p for Mobile"]
+        O4["SIP-compatible Stream<br/>For Legacy Devices"]
+    end
+
+    %% Flow connections
+    S1 --> Dec1
+    S2 --> Dec2
+    S3 --> Dec3
+    S4 --> Dec4
+    
+    Dec1 --> PreV
+    Dec2 --> PreV
+    Dec3 --> PreV
+    Dec4 --> PreA
+    
+    PreV --> VideoComp
+    PreA --> AudioMix
+    
+    VideoComp --> PostV
+    AudioMix --> PostA
+    
+    PostV --> Enc1
+    PostV --> Enc2
+    PostV --> Enc3
+    PostA --> Enc4
+    
+    Enc1 --> O1
+    Enc2 --> O2
+    Enc3 --> O3
+    Enc4 --> O4
+    
+    Ctrl -.-> Stage1
+    Ctrl -.-> Stage2
+    Ctrl -.-> Stage3
+    Ctrl -.-> Stage4
+    Ctrl -.-> Stage5
+    
+    Monitor -.-> Stage1
+    Monitor -.-> Stage2
+    Monitor -.-> Stage3
+    Monitor -.-> Stage4
+    Monitor -.-> Stage5

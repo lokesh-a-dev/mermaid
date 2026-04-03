@@ -1,0 +1,100 @@
+flowchart TD
+    %% Client Layer
+    subgraph A [Client Devices]
+        A1[Participant 1<br>Web/Mobile/Desktop]
+        A2[Participant 2<br>Web/Mobile/Desktop]
+        A3[Participant N<br>Web/Mobile/Desktop]
+        A4[Legacy H.323/SIP<br>Room System]
+    end
+
+    %% Edge / Signaling Layer
+    subgraph B [Global Edge & Signaling Layer]
+        B1[Global Load Balancer<br>& DNS Routing]
+        B2[Signaling Gateway<br>WebSocket/REST]
+        B3[Meeting Service<br>Create/Join/Delete Rooms]
+        B4[Identity & Auth<br>OAuth, JWT, Azure AD]
+        B5[Pub-Sub Service<br>Real-time Events]
+    end
+
+    %% Data & Metadata Layer
+    subgraph C [Data & Metadata Layer]
+        C1[(User/Meeting<br>Metadata DB)]
+        C2[(Redis Cache<br>Session State)]
+        C3[(Blob Storage<br>Recordings, Logs)]
+    end
+
+    %% Media Plane - Core Processing
+    subgraph D [Media Processing & Routing]
+        direction TB
+        D1[Zone Controller<br>Orchestrates MMRs in Region]
+        
+        subgraph D2 [Media Server Cluster - SFU Primary]
+            D3[MMR 1<br>Selective Forwarding Unit]
+            D4[MMR 2<br>Selective Forwarding Unit]
+            D5[MMR N<br>Selective Forwarding Unit]
+        end
+        
+        subgraph D6 [MCU Components - Hybrid]
+            D7[Recording Connector<br>Mixes Streams for Recording]
+            D8[Broadcast Mixer<br>Single Stream for Webinars]
+            D9[Virtual Room Connector<br>H.323/SIP Gateway]
+        end
+        
+        D10[CDN Integration<br>e.g., Cloudflare]
+    end
+
+    %% Flows
+    %% Signaling Flow (Control Plane)
+    A1 -- "1. Create/Join Meeting" --> B2
+    A2 -- "1. Join Meeting" --> B2
+    A3 -- "1. Join Meeting" --> B2
+    
+    B2 -- "2. Authenticate" --> B4
+    B2 -- "3. Get Meeting Info" --> B3
+    B3 -- "4. Query/Update" --> C1
+    B3 -- "5. Cache Session" --> C2
+    B3 -- "6. Publish Events" --> B5
+    B5 -- "7. Notify Participants" --> A1 & A2 & A3
+
+    %% Media Routing Decision
+    B3 -- "8. Assign Media Zone" --> D1
+    D1 -- "9. Route to Optimal MMR" --> D2
+
+    %% Media Flow (Data Plane)
+    A1 -- "10. Publish A/V Streams" --> D3
+    A2 -- "10. Publish A/V Streams" --> D4
+    A3 -- "10. Publish A/V Streams" --> D5
+
+    %% SFU Forwarding (Core Call)
+    D3 -- "11. Forward Streams to Others" --> A2 & A3
+    D4 -- "11. Forward Streams to Others" --> A1 & A3
+    D5 -- "11. Forward Streams to Others" --> A1 & A2
+
+    %% Recording Path
+    D3 & D4 & D5 -- "12. Send Active Speaker Streams" --> D7
+    D7 -- "13. Mix & Encode (MCU)" --> D7
+    D7 -- "14. Store Recording" --> C3
+    B5 -- "15. Notify 'Recording Active'" --> A1 & A2 & A3
+
+    %% 1-to-Many Streaming / Webinar Path
+    D8 -- "16. Receive Single Mixed Stream" --> D8
+    D8 -- "17. Push to CDN" --> D10
+    D10 -- "18. Distribute to Millions" --> A1
+
+    %% Legacy System Integration
+    A4 -- "19. H.323/SIP Call" --> D9
+    D9 -- "20. Translate to WebRTC" --> D3 & D4
+    D3 & D4 -- "21. Forward from Legacy" --> A1 & A2 & A3
+
+    %% Styling
+    classDef client fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef signaling fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef data fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef media fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef mcu fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    
+    class A1,A2,A3,A4 client
+    class B1,B2,B3,B4,B5 signaling
+    class C1,C2,C3 data
+    class D1,D2,D3,D4,D5 media
+    class D6,D7,D8,D9 mcu

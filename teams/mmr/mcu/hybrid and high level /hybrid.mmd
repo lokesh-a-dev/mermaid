@@ -1,0 +1,41 @@
+flowchart TB
+    subgraph MMR_Complete ["COMPLETE MMR - HYBRID SFU/MCU"]
+        direction TB
+        
+        Live["LIVE MEETING"] --> DynamicRouter
+        
+        subgraph DynamicRouter ["INTELLIGENT ROUTER"]
+            D1{Check each:
+            • Device type?
+            • Network speed?
+            • Service needed?}
+        end
+        
+        DynamicRouter -- "Modern devices, good network" --> SFU["SFU PATH
+        • Low latency
+        • Client compositing
+        • 90% of traffic"]
+        
+        DynamicRouter -- "Recording requested" --> MCURec["MCU RECORDING
+        • Create composite
+        • Save to storage"]
+        
+        DynamicRouter -- "Mobile user" --> MCUTrans["MCU TRANSCODE
+        • 4K → 480p
+        • Send optimized"]
+        
+        DynamicRouter -- "Webinar mode" --> MCUStream["MCU STREAMING
+        • Single composite
+        • To CDN"]
+        
+        DynamicRouter -- "Legacy device" --> MCUSIP["MCU SIP GATEWAY
+        • Protocol conversion
+        • Single stream"]
+        
+        SFU --> Participants
+        MCUTrans --> Participants
+        MCUSIP --> Participants
+        
+        MCURec --> Storage
+        MCUStream --> CDN --> Viewers
+    end

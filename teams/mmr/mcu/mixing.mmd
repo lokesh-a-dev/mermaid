@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph AudioMix ["STEP 4: AUDIO MIXING"]
+        direction TB
+        
+        AudioA["Person A audio<br/>Raw PCM"] --> Summer["➕ AUDIO SUMMER"]
+        AudioB["Person B audio<br/>Raw PCM"] --> Summer
+        AudioC["Person C audio<br/>Raw PCM"] --> Summer
+        AudioD["Person D audio<br/>Raw PCM"] --> Summer
+        
+        Summer --> TotalMix["TOTAL MIX<br/>A + B + C + D"]
+        
+        TotalMix --> SubA["➖ Subtract A<br/>For Person A"]
+        TotalMix --> SubB["➖ Subtract B<br/>For Person B"]
+        TotalMix --> SubC["➖ Subtract C<br/>For Person C"]
+        TotalMix --> SubD["➖ Subtract D<br/>For Person D"]
+        
+        SubA --> OutA["Output for A:<br/>B + C + D only"]
+        SubB --> OutB["Output for B:<br/>A + C + D only"]
+        SubC --> OutC["Output for C:<br/>A + B + D only"]
+        SubD --> OutD["Output for D:<br/>A + B + C only"]
+        
+        OutA --> Why1["❓ Why subtract?<br/>So you don't hear your own voice (echo)"]
+    end

@@ -1,0 +1,51 @@
+flowchart TB
+    subgraph Router_Detail ["PACKET ROUTER - Per-Packet Decision Engine"]
+        direction TB
+        
+        Input["Packet from Publisher P
+        with layer L (0=LOW, 1=MEDIUM, 2=HIGH)
+        (S,T for SVC)"]
+        
+        GetMask["Get subscriber mask for P
+        row = matrix[P]  (128 bits)
+        'Everyone except P wants this'"]
+        
+        GetQualities["Get target qualities
+        For each subscriber S:
+        target = layer_map[P][S]
+        (from Layer Map)"]
+        
+        Decision["DECISION LOOP:
+        
+        for each subscriber S where mask bit set:
+            if L >= target (or S<=T for SVC):
+                if dependencies satisfied:
+                    add S to forward list
+                else:
+                    drop (wait for dependencies)
+            else:
+                drop (quality too high)"]
+        
+        SIMD["SIMD OPTIMIZATION:
+        Process 64 subscribers at once:
+        
+        mask64 = low 64 bits of row
+        targets64 = packed targets for first 64
+        
+        compare = (L >= targets64) & mask64
+        // 64 comparisons in one instruction!"]
+        
+        Forward["FORWARD LIST:
+        30 subscribers get this packet
+        68 subscribers get dropped
+        (self excluded)"]
+        
+        Queue["Push to each forward subscriber's egress queue"]
+        
+        Input --> GetMask --> GetQualities --> Decision
+        Decision --> SIMD --> Forward --> Queue
+        
+        Performance["PERFORMANCE:
+        36,000 packets/sec × 100 ops ≈ 3.6M ops/sec
+        ~5-10% of modern CPU"]
+    end

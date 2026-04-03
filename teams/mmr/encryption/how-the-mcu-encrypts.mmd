@@ -1,0 +1,35 @@
+sequenceDiagram
+    participant Client as Client
+    participant Signal as Signaling Server
+    participant MCU as MCU
+
+    Note over Client,MCU: PHASE 1: MCU JOINS AS A "PARTICIPANT"
+    
+    MCU->>Signal: 1. "I'm ready to record this meeting"
+    Signal->>Client: 2. "A recording MCU is joining"
+    
+    Note over Client,MCU: PHASE 2: DTLS HANDSHAKE (Client ↔ MCU)
+    
+    Client->>MCU: 3. DTLS ClientHello (direct, not via Signal)
+    MCU->>Client: 4. DTLS ServerHello + Certificate
+    
+    Client->>Client: 5. Verify MCU's certificate
+    MCU->>MCU: 6. Generate keys from handshake
+    
+    Client->>MCU: 7. DTLS Finished
+    MCU->>Client: 8. DTLS Finished
+    
+    Note over Client,MCU: ✅ UNIQUE KEY ESTABLISHED between Client and MCU
+    Note over Client,MCU: This key is DIFFERENT from client↔client keys
+    
+    Note over Client,MCU: PHASE 3: MEDIA FLOW WITH RECORDING
+    
+    Client->>SFU: 9. Send media (encrypted with client↔SFU key)
+    
+    SFU->>SFU: 10. Decrypt with client↔SFU key (for routing)
+    SFU->>SFU: 11. Re-encrypt for MCU with client↔MCU key
+    SFU->>MCU: 12. Forward to MCU (encrypted with client↔MCU key)
+    
+    MCU->>MCU: 13. Decrypt with client↔MCU key
+    MCU->>MCU: 14. Process (now sees plaintext)
+    MCU->>MCU: 15. Re-encrypt for storage

@@ -1,0 +1,24 @@
+flowchart TB
+    subgraph Step6 ["STEP 6: RTCP Handler [citation:6]"]
+        direction TB
+        
+        subgraph Incoming ["Incoming RTCP from Clients"]
+            PLI["PLI (Picture Loss Indication)<br/>'I lost the video, send keyframe'"]
+            NACK["NACK (Negative ACK)<br/>'I missed packet 1234'"]
+            RR["Receiver Report<br/>'I received 95% of packets'"]
+        end
+        
+        subgraph Processing ["RTCP Processing"]
+            P1["PLI from B → Forward to publisher A"]
+            P2["NACK from B → Retransmit packet 1234"]
+            P3["RR from B → Feed to BWE"]
+        end
+        
+        subgraph Outgoing ["Outgoing RTCP"]
+            O1["Forwarded PLI to A"]
+            O2["Retransmitted packet to B"]
+            O3["BWE updated"]
+        end
+        
+        Incoming --> Processing --> Outgoing
+    end

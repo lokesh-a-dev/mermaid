@@ -1,0 +1,43 @@
+PHYSICAL SFU MEMORY AFTER 2 ROOMS:
+
+┌─────────────────────────────────────────────────────────────┐
+│ GLOBAL SFU SERVER OBJECT                                      │
+├─────────────────────────────────────────────────────────────┤
+│ rooms[] = [                                                   │
+│   [0] → ROOM A OBJECT (team-sync)                            │
+│   [1] → ROOM B OBJECT (client-call)                          │
+│ ]                                                             │
+│                                                               │
+│ ssrc_to_room[] = [                                            │
+│   0x01 → points to ROOM A OBJECT                             │
+│   0x02 → points to ROOM B OBJECT                             │
+│ ]                                                             │
+└─────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────┐
+│ ROOM A OBJECT (team-sync)                                     │
+├─────────────────────────────────────────────────────────────┤
+│ stream_map      → [empty hash table]                         │
+│ subscriber_map  → [empty hash table]                         │
+│ client_map      → [empty hash table]                         │
+│ layer_map       → [empty hash table]                         │
+│ jitter_buffers  → [array of 100 pointers] (all NULL)        │
+│ bwe_instances   → [array of 100 BWE objects] (unused)       │
+│ egress_queues   → [array of 100 queues] (empty)             │
+│ rtcp_handler    → [RTCP object]                              │
+│ simulcast_ctrl  → [Simulcast object]                         │
+└─────────────────────────────────────────────────────────────┘
+
+┌─────────────────────────────────────────────────────────────┐
+│ ROOM B OBJECT (client-call)                                   │
+├─────────────────────────────────────────────────────────────┤
+│ stream_map      → [empty hash table]  ← DIFFERENT           │
+│ subscriber_map  → [empty hash table]  ← DIFFERENT           │
+│ client_map      → [empty hash table]  ← DIFFERENT           │
+│ layer_map       → [empty hash table]  ← DIFFERENT           │
+│ jitter_buffers  → [array of 100 pointers] (all NULL)        │
+│ bwe_instances   → [array of 100 BWE objects] (unused)       │
+│ egress_queues   → [array of 100 queues] (empty)             │
+│ rtcp_handler    → [RTCP object]      ← DIFFERENT            │
+│ simulcast_ctrl  → [Simulcast object] ← DIFFERENT            │
+└─────────────────────────────────────────────────────────────┘

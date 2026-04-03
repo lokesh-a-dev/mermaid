@@ -1,0 +1,59 @@
+flowchart TB
+    subgraph MMR ["SINGLE MMR - HANDLING MULTIPLE ROOMS"]
+        direction TB
+        
+        subgraph SFU_Core ["SFU CORE"]
+            Router["PACKET ROUTER"]
+            
+            subgraph Rooms ["ROOM ISOLATION"]
+                direction TB
+                
+                subgraph Room1 ["Room: 'team-sync' (4 people)"]
+                    R1P1["A (SSRC=1001)"]
+                    R1P2["B (SSRC=1002)"]
+                    R1P3["C (SSRC=1003)"]
+                    R1P4["D (SSRC=1004)"]
+                    
+                    R1Map["Routing Table:
+                    Stream 1001 → [B, C, D]
+                    Stream 1002 → [A, C, D]
+                    Stream 1003 → [A, B, D]
+                    Stream 1004 → [A, B, C]"]
+                end
+                
+                subgraph Room2 ["Room: 'client-call' (3 people)"]
+                    R2P1["E (SSRC=2001)"]
+                    R2P2["F (SSRC=2002)"]
+                    R2P3["G (SSRC=2003)"]
+                    
+                    R2Map["Routing Table:
+                    Stream 2001 → [F, G]
+                    Stream 2002 → [E, G]
+                    Stream 2003 → [E, F]"]
+                end
+                
+                subgraph Room3 ["Room: 'webinar' (5 people)"]
+                    R3P1["H (SSRC=3001)"]
+                    R3P2["I (SSRC=3002)"]
+                    R3P3["J (SSRC=3003)"]
+                    R3P4["K (SSRC=3004)"]
+                    R3P5["L (SSRC=3005)"]
+                end
+            end
+        end
+        
+        subgraph Isolation ["ROOM ISOLATION MECHANISMS"]
+            I1["1. SSRC ranges per room:<br/>Room1: 1000-1999<br/>Room2: 2000-2999<br/>Room3: 3000-3999"]
+            
+            I2["2. Separate routing tables<br/>per room"]
+            
+            I3["3. Packets never cross rooms:<br/>Stream 1001 → only Room1 participants"]
+        end
+    end
+    
+    subgraph Signaling ["SIGNALING SERVER maintains room membership"]
+        SignalDB["Signaling Server knows:<br/>
+        Room 'team-sync' → Participants [A,B,C,D] on MMR-1<br/>
+        Room 'client-call' → Participants [E,F,G] on MMR-1<br/>
+        Room 'webinar' → Participants [H,I,J,K,L] on MMR-1"]
+    end

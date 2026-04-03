@@ -1,0 +1,13 @@
+flowchart LR
+    subgraph SSRC_Structure ["SSRC STRUCTURE (How rooms are encoded)"]
+        A["32-bit SSRC field in RTP header"]
+        
+        B["Common approach:<br/>Bits 31-24: Room ID (0-255)<br/>Bits 23-0: Participant Stream ID"]
+        
+        C["Example:<br/>SSRC = 0x01ABCDEF"]
+        D["Room ID = 0x01 (Room 1)"]
+        E["Stream ID = 0xABCDEF (Participant A's video)"]
+        
+        A --> B --> C --> D
+        C --> E
+    end

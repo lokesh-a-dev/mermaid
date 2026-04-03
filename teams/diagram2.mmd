@@ -1,0 +1,102 @@
+flowchart TB
+    subgraph Clients ["CLIENT LAYER"]
+        User1["User Device A<br/>(Sends 1 stream)"]
+        User2["User Device B<br/>(Sends 1 stream)"]
+        User3["User Device C<br/>(Sends 1 stream)"]
+        User4["User Device D<br/>(Sends 1 stream)"]
+    end
+
+    subgraph Entry ["ENTRY LAYER"]
+        LB["Load Balancer<br/>- Distributes incoming traffic"]
+        Signal["Signaling Server<br/>- Handles join/leave messages<br/>- Manages room state"]
+    end
+
+    subgraph Control ["CONTROL LAYER"]
+        ZoneCtrl["Zone Controller<br/>- Assigns media servers<br/>- Load balancing<br/>- Geo-routing"]
+    end
+
+    subgraph Media ["MEDIA PROCESSING LAYER"]
+        direction TB
+        
+        SFU["SFU (Selective Forwarding Unit)<br/>- Forwards streams without modifying<br/>- Used for: Live interactive calls<br/>- Low latency, high scalability"]
+        
+        subgraph MCU ["MCU (Multipoint Control Unit)"]
+            direction TB
+            Decoder["Decoder<br/>- Converts compressed → raw video"]
+            Mixer["AV Mixer<br/>- Combines multiple streams"]
+            Compositor["Compositor<br/>- Arranges video grid layout"]
+            Encoder["Encoder<br/>- Converts raw → compressed video"]
+        end
+        
+        Recorder["Recording Engine<br/>- Captures streams for storage"]
+    end
+
+    subgraph Storage ["STORAGE LAYER"]
+        Temp["Temporary Buffer<br/>- Raw stream storage"]
+        Final["Permanent Storage<br/>- MP4 files in cloud/disk"]
+    end
+
+    subgraph Fallback ["FALLBACK LAYER"]
+        TURN["TURN Relay<br/>- Forwards media when direct connection fails"]
+    end
+
+    %% Connection Flow
+    User1 --> LB
+    User2 --> LB
+    User3 --> LB
+    User4 --> LB
+    
+    LB --> Signal
+    Signal --> ZoneCtrl
+    
+    %% Zone Controller assigns servers
+    ZoneCtrl -.-> SFU
+    ZoneCtrl -.-> MCU
+    ZoneCtrl -.-> Recorder
+    
+    %% Primary media flow
+    User1 --> SFU
+    User2 --> SFU
+    User3 --> SFU
+    User4 --> SFU
+    
+    %% SFU forwards to participants
+    SFU --> User1
+    SFU --> User2
+    SFU --> User3
+    SFU --> User4
+    
+    %% Recording path
+    SFU --> Recorder
+    
+    %% MCU path (for specific services)
+    SFU -.-> Decoder
+    Decoder --> Mixer
+    Mixer --> Compositor
+    Compositor --> Encoder
+    Encoder --> Recorder
+    Encoder -.-> User4
+    
+    %% Storage flow
+    Recorder --> Temp
+    Temp --> Final
+    
+    %% Fallback path
+    User2 -.-> TURN -.-> SFU
+    
+    %% Styling
+    classDef client fill:#e1f5fe,stroke:#01579b
+    classDef entry fill:#fff3e0,stroke:#ff6f00
+    classDef control fill:#e8e8e8,stroke:#333
+    classDef sfu fill:#d4edda,stroke:#155724
+    classDef mcu fill:#f8d7da,stroke:#721c24
+    classDef storage fill:#fff3cd,stroke:#856404
+    classDef fallback fill:#e2d5f1,stroke:#4a2c7a
+    
+    class User1,User2,User3,User4 client
+    class LB,Signal entry
+    class ZoneCtrl control
+    class SFU sfu
+    class Decoder,Mixer,Compositor,Encoder,Recorder mcu
+    class Temp,Final storage
+    class TURN fallback

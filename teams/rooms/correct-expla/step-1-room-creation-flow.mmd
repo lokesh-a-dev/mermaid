@@ -1,0 +1,36 @@
+sequenceDiagram
+    participant User as User (Meeting Creator)
+    participant App as Client App
+    participant Signal as Signaling Server
+    participant DB as Database
+    participant Zone as Zone Controller
+
+    Note over User,Zone: PHASE 1: CREATING THE MEETING
+    
+    User->>App: 1. Clicks "New Meeting"
+    App->>Signal: 2. POST /api/create-meeting
+    Note right of App: {"user_id": "user_123", "meeting_type": "scheduled", "settings": {"recording": true}}
+    
+    Signal->>Signal: 3. Generate unique room ID
+    Note right of Signal: room_id = "abc-123-xyz"
+    Note right of Signal: Uses UUID v4 (random, 128-bit)
+    
+    Signal->>DB: 4. INSERT INTO rooms
+    Note right of DB: rooms table:
+    Note right of DB: room_id: "abc-123-xyz"
+    Note right of DB: created_by: "user_123"
+    Note right of DB: created_at: "2024-01-01 10:00:00"
+    Note right of DB: status: "waiting"
+    Note right of DB: settings: {"recording": true}
+    Note right of DB: sfu_assigned: NULL
+    
+    DB-->>Signal: 5. Insert successful
+    
+    Signal->>Zone: 6. Pre-reserve capacity? (optional)
+    Zone-->>Signal: 7. Capacity available
+    
+    Signal-->>App: 8. Return room_id: "abc-123-xyz"
+    App-->>User: 9. Show join link: https://meet.com/abc-123-xyz
+    
+    Note over User,Zone: Database now has permanent room record
+    Note over User,Zone: No SFU assigned yet - room is "waiting"

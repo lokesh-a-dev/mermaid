@@ -1,0 +1,23 @@
+flowchart TD
+    subgraph "ZOOM / TEAMS / GOOGLE MEET HYBRID ARCHITECTURE"
+        A[Meeting Participants<br/>Web/Mobile/Desktop] -->|Publish Streams| B[SFU CLUSTER<br/>Primary Media Router]
+        
+        B -->|Forward Individual Streams| A
+        
+        B -->|Active Speakers| C{Hybrid Switch}
+        
+        C -->|For Recording| D[Recording MCU<br/>Mixes Streams → MP4]
+        C -->|For Webinars| E[Broadcast MCU<br/>Single Composite Stream]
+        C -->|For Legacy Systems| F[Gateway MCU<br/>H.323/SIP Translation]
+        C -->|For Large Scale| G[CDN Integration<br/>HLS/DASH Distribution]
+        
+        D --> H[(Cloud Storage<br/>S3/Azure Blob)]
+        E --> G
+        F --> B
+        G --> I[Thousands of Viewers]
+    end
+    
+    classDef sfu fill:#bbdefb,stroke:#0d47a1
+    classDef mcu fill:#ffccbc,stroke:#bf360c
+    class A,B sfu
+    class C,D,E,F,G mcu

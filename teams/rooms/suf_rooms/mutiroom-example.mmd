@@ -1,0 +1,58 @@
+flowchart TB
+    subgraph SFU_Example ["SFU WITH 3 ROOMS - LIVE STATE"]
+        direction TB
+        
+        subgraph Global ["GLOBAL LAYER"]
+            G1["SSRC Ranges:
+            Room A: 0x01xxxxxx
+            Room B: 0x02xxxxxx
+            Room C: 0x03xxxxxx"]
+        end
+        
+        subgraph RoomA_State ["ROOM A (team-sync) - 4 participants"]
+            A1["Streams:
+            • A: SSRC=0x010001 → [B,C,D]
+            • B: SSRC=0x010002 → [A,C,D]
+            • C: SSRC=0x010003 → [A,B,D]
+            • D: SSRC=0x010004 → [A,B,C]"]
+            
+            A2["BWE:
+            • A: 2.5 Mbps
+            • B: 850 Kbps
+            • C: 2.2 Mbps
+            • D: 300 Kbps"]
+            
+            A3["Layers:
+            • B gets A at MEDIUM
+            • C gets A at HIGH
+            • D gets A at LOW"]
+        end
+        
+        subgraph RoomB_State ["ROOM B (client-call) - 3 participants"]
+            B1["Streams:
+            • E: SSRC=0x020001 → [F,G]
+            • F: SSRC=0x020002 → [E,G]
+            • G: SSRC=0x020003 → [E,F]"]
+            
+            B2["BWE:
+            • E: 3.1 Mbps
+            • F: 1.8 Mbps
+            • G: 5.2 Mbps"]
+        end
+        
+        subgraph RoomC_State ["ROOM C (webinar) - 5 participants"]
+            C1["Streams:
+            • H: SSRC=0x030001 → [I,J,K,L]
+            • I: SSRC=0x030002 → [H,J,K,L]
+            • J: SSRC=0x030003 → [H,I,K,L]
+            • K: SSRC=0x030004 → [H,I,J,L]
+            • L: SSRC=0x030005 → [H,I,J,K]"]
+        end
+        
+        subgraph Totals ["TOTALS"]
+            T1["Total Streams In: 12"]
+            T2["Total Streams Out: (4×3)+(3×2)+(5×4) = 12+6+20 = 38"]
+            T3["Total Bandwidth: ~50-60 Mbps"]
+            T4["Memory: ~50-100 MB"]
+        end
+    end

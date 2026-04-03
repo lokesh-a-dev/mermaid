@@ -1,0 +1,33 @@
+flowchart TB
+    subgraph StreamMap_Detail ["STREAM MAP - Publisher Directory"]
+        direction TB
+        
+        Structure["ARRAY INDEXED BY SSRC
+        Size: 256 entries (fast lookup)
+        Direct mapping: SSRC low byte = index"]
+        
+        Entry["ENTRY FORMAT:
+        struct stream_info {
+            uint32_t publisher_id;    // 0-99
+            uint8_t codec;            // H.264, VP8, VP9
+            uint8_t simulcast_layers; // 1-3
+            uint8_t svc_layers;       // S/T max
+            uint32_t last_sequence;    // Last received
+            uint32_t last_timestamp;   // Last timestamp
+            uint16_t packets_received; // Stats
+            uint16_t packets_lost;     // Stats
+        }"]
+        
+        Example["EXAMPLE ENTRY FOR SSRC=1037:
+        publisher_id = 37
+        codec = VP9 SVC
+        svc_layers = S2T2
+        last_sequence = 1234
+        last_timestamp = 98765"]
+        
+        Lookup["LOOKUP: O(1)
+        Given SSRC, get stream_info in 1 CPU cycle"]
+        
+        Structure --> Entry --> Example
+        Example --> Lookup
+    end

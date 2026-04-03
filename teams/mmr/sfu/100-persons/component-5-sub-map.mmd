@@ -1,0 +1,37 @@
+flowchart TB
+    subgraph SubMatrix_Detail ["SUBSCRIBER MATRIX - The Heart of Routing"]
+        direction TB
+        
+        Concept["BIT MATRIX: 100 × 100 bits
+        Row = Publisher, Column = Subscriber
+        Bit[i][j] = 1 if j subscribes to i"]
+        
+        Layout["MEMORY LAYOUT:
+        Row 0: 64 bits + 36 bits (padded to 128 bits)
+        Row 1: 64 bits + 36 bits
+        ...
+        Row 99: 64 bits + 36 bits"]
+        
+        RowExample["ROW FOR PUBLISHER 37:
+        Bits 0-36: 0xFFFFFFFFFFFFFFFF (all 64 set)
+        Bits 37-63: 0xFFFFFFFFFFFFFFFF (all set)
+        Bits 64-99: 0x0000000FFFFFFFFF (35 set)
+        EXCEPT bit 37 (self) is 0
+        
+        Total: 99 bits set (everyone except self)"]
+        
+        Lookup["LOOKUP:
+        For publisher 37, get row[37]
+        This is a 128-bit value (two 64-bit words)
+        Can be loaded in 2 CPU instructions"]
+        
+        SIMD["SIMD PROCESSING:
+        AND with subscriber mask
+        Process 64 subscribers at once
+        Then next 35 subscribers"]
+        
+        Concept --> Layout --> RowExample --> Lookup --> SIMD
+        
+        Memory["MEMORY: 100 × 16 bytes = 1.6 KB
+        Incredibly compact!"]
+    end

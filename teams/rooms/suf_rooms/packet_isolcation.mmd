@@ -1,0 +1,19 @@
+flowchart LR
+    subgraph Isolation ["ROOM ISOLATION MECHANISMS"]
+        A["Packet with SSRC=0x010001 arrives"]
+        
+        B["1. SSRC high byte = 0x01 → Room A"]
+        
+        C["2. Look up Room A's Subscriber Map"]
+        
+        D["Subscriber Map[0x010001] = [B, C, D]"]
+        
+        E["3. Forward ONLY to B, C, D"]
+        
+        F["🚫 NEVER to E, F, G (Room B)"]
+        G["🚫 NEVER to H, I, J (Room C)"]
+        
+        A --> B --> C --> D --> E
+        D --> F
+        D --> G
+    end

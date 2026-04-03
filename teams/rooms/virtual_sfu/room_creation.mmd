@@ -1,0 +1,35 @@
+sequenceDiagram
+    participant Signal as Signaling Server
+    participant SFU as Physical SFU
+    participant RoomA as Virtual SFU (Room A)
+    participant RoomB as Virtual SFU (Room B)
+
+    Note over Signal,RoomB: PHASE 1: FIRST ROOM CREATED
+    
+    Signal->>SFU: 1. "Create new room: 'team-sync'"
+    
+    SFU->>SFU: 2. Allocate memory for new room structure
+    
+    SFU->>SFU: 3. Initialize room components:
+        Note right of SFU: • Create empty Stream Map<br/>• Create empty Subscriber Map<br/>• Create empty Client Map<br/>• Initialize Jitter Buffer array<br/>• Create BWE instance<br/>• Create Simulcast Controller<br/>• Create RTCP Handler<br/>• Initialize Egress Queues
+    
+    SFU->>SFU: 4. Assign SSRC range: 0x01000000 - 0x01FFFFFF
+    
+    SFU->>SFU: 5. Add to global room lookup table
+    
+    SFU-->>Signal: 6. "Room created with ID: 'team-sync'"
+    
+    Note over Signal,RoomB: PHASE 2: SECOND ROOM CREATED
+    
+    Signal->>SFU: 7. "Create new room: 'client-call'"
+    
+    SFU->>SFU: 8. Allocate memory for ANOTHER room structure
+    
+    SFU->>SFU: 9. Initialize ALL NEW components:
+        Note right of SFU: • DIFFERENT Stream Map<br/>• DIFFERENT Subscriber Map<br/>• DIFFERENT Client Map<br/>• DIFFERENT Jitter Buffers<br/>• DIFFERENT BWE instance<br/>• DIFFERENT Simulcast Controller<br/>• DIFFERENT RTCP Handler<br/>• DIFFERENT Egress Queues
+    
+    SFU->>SFU: 10. Assign DIFFERENT SSRC range: 0x02000000 - 0x02FFFFFF
+    
+    SFU->>SFU: 11. Add to global room lookup table
+    
+    SFU-->>Signal: 12. "Room created with ID: 'client-call'"

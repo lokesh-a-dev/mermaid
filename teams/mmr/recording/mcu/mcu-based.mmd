@@ -1,0 +1,188 @@
+flowchart TB
+    subgraph Phase1_MCU ["PHASE 1: RECORDING INITIATION (T=0ms)"]
+        direction TB
+        
+        Click["Host clicks 🔴 RECORD"] --> Signal["1. Signaling Server receives request"]
+        Signal --> Zone["2. Zone Controller finds recording server"]
+        Zone --> Assign["3. Assigns MCU-based recording node"]
+        Assign --> SFU["4. SFU gets command: 'Duplicate streams to MCU'"]
+        SFU --> SFU_Update["5. SFU updates internal tables"]
+        
+        SFU_Update --> Table["SFU Stream Map Updated:"]
+        Table --> TableContent["
+        ┌─────────┬──────────────┬─────────────────────┐
+        │ Stream  │ Publisher    │ Destinations        │
+        ├─────────┼──────────────┼─────────────────────┤
+        │ 1001    │ Person A     │ B, C, D, MCU        │
+        │ 1002    │ Person B     │ A, C, D, MCU        │
+        │ 1003    │ Person C     │ A, B, D, MCU        │
+        │ 1004    │ Person D     │ A, B, C, MCU        │
+        └─────────┴──────────────┴─────────────────────┘
+        "]
+    end
+
+    subgraph Phase2_MCU ["PHASE 2: PACKET DUPLICATION (Every packet)"]
+        direction TB
+        
+        Packet["📦 Packet arrives from Person A"] --> SFU2["SFU receives"]
+        SFU2 --> Lookup["SFU looks up destinations"]
+        Lookup --> Copy1["Copy 1 → Person B"]
+        Lookup --> Copy2["Copy 2 → Person C"]
+        Lookup --> Copy3["Copy 3 → Person D"]
+        Lookup --> Copy4["📸 COPY 4 → MCU (for recording)"]
+        
+        Copy4 --> MCU_Ingress["MCU INGRESS"]
+    end
+
+    subgraph Phase3_MCU ["PHASE 3: MCU PROCESSING - PER FRAME (30 times/second)"]
+        direction TB
+        
+        subgraph StepA ["A: INGEST & DEMUX"]
+            MCU_Ingress --> Demux_MCU["DEMULTIPLEXER"]
+            
+            Demux_MCU --> Demux_A["Separate A's stream:<br/>• Video packets → Video Decoder A<br/>• Audio packets → Audio Decoder A"]
+            Demux_MCU --> Demux_B["Separate B's stream:<br/>• Video → Video Decoder B<br/>• Audio → Audio Decoder B"]
+            Demux_MCU --> Demux_C["Separate C's stream:<br/>• Video → Video Decoder C<br/>• Audio → Audio Decoder C"]
+            Demux_MCU --> Demux_D["Separate D's stream:<br/>• Video → Video Decoder D<br/>• Audio → Audio Decoder D"]
+        end
+        
+        subgraph StepB ["B: DECODE (Uncompress)"]
+            DecA["H.264 DECODER A<br/>Compressed → Raw YUV<br/>1280x720 → 1280x720 raw"]
+            DecB["H.264 DECODER B<br/>Compressed → Raw YUV<br/>1280x720 → 1280x720 raw"]
+            DecC["VP8 DECODER C<br/>Compressed → Raw YUV<br/>854x480 → 854x480 raw"]
+            DecD["H.264 DECODER D<br/>Compressed → Raw YUV<br/>640x360 → 640x360 raw"]
+            
+            AudioDecA["Opus DECODER A<br/>Compressed → Raw PCM<br/>48kHz samples"]
+            AudioDecB["Opus DECODER B<br/>Compressed → Raw PCM"]
+            AudioDecC["Opus DECODER C<br/>Compressed → Raw PCM"]
+            AudioDecD["Opus DECODER D<br/>Compressed → Raw PCM"]
+            
+            Demux_A --> DecA
+            Demux_A --> AudioDecA
+            Demux_B --> DecB
+            Demux_B --> AudioDecB
+            Demux_C --> DecC
+            Demux_C --> AudioDecC
+            Demux_D --> DecD
+            Demux_D --> AudioDecD
+        end
+        
+        subgraph StepC ["C: VIDEO PRE-PROCESSING"]
+            ScaleA["SCALER A<br/>1280x720 → 640x360"]
+            ScaleB["SCALER B<br/>1280x720 → 640x360"]
+            ScaleC["SCALER C<br/>854x480 → 640x360"]
+            ScaleD["SCALER D<br/>640x360 → 640x360 (no change)"]
+            
+            ColorCorrection["COLOR CORRECTION<br/>Adjust brightness/contrast for all"]
+            
+            DecA --> ScaleA
+            DecB --> ScaleB
+            DecC --> ScaleC
+            DecD --> ScaleD
+            
+            ScaleA --> ColorCorrection
+            ScaleB --> ColorCorrection
+            ScaleC --> ColorCorrection
+            ScaleD --> ColorCorrection
+        end
+        
+        subgraph StepD ["D: AUDIO PRE-PROCESSING"]
+            AudioGain["GAIN CONTROL<br/>Normalize volumes"]
+            AudioNoise["NOISE SUPPRESSION<br/>Remove background noise"]
+            
+            AudioDecA --> AudioGain
+            AudioDecB --> AudioGain
+            AudioDecC --> AudioGain
+            AudioDecD --> AudioGain
+            
+            AudioGain --> AudioNoise
+        end
+        
+        subgraph StepE ["E: VIDEO COMPOSITOR (Create grid)"]
+            Canvas["CREATE CANVAS: 1280x720"]
+            
+            PosA["Place A at (0,0) - 640x360"]
+            PosB["Place B at (640,0) - 640x360"]
+            PosC["Place C at (0,360) - 640x360"]
+            PosD["Place D at (640,360) - 640x360"]
+            
+            ColorCorrection --> PosA
+            ColorCorrection --> PosB
+            ColorCorrection --> PosC
+            ColorCorrection --> PosD
+            
+            PosA --> Canvas
+            PosB --> Canvas
+            PosC --> Canvas
+            PosD --> Canvas
+            
+            Canvas --> Borders["ADD BORDERS<br/>2px white between videos"]
+            Borders --> Names["ADD NAME LABELS<br/>'Alice', 'Bob', 'Carol', 'Dave'"]
+            Names --> RecIndicator["ADD '● REC' in corner"]
+            RecIndicator --> Timestamp["ADD TIMESTAMP<br/>10:47 AM"]
+        end
+        
+        subgraph StepF ["F: AUDIO MIXER"]
+            Mix["MIX ALL AUDIO STREAMS<br/>A + B + C + D"]
+            Normalize["NORMALIZE OUTPUT<br/>0dB peak"]
+            
+            AudioNoise --> Mix --> Normalize
+        end
+        
+        subgraph StepG ["G: ENCODE (Compress)"]
+            EncV["H.264 VIDEO ENCODER<br/>• Input: Raw 1280x720<br/>• Output: Compressed H.264<br/>• Bitrate: 3 Mbps<br/>• Keyframe every 2 seconds"]
+            
+            EncA["AAC AUDIO ENCODER<br/>• Input: Raw PCM<br/>• Output: AAC compressed<br/>• Bitrate: 128 Kbps<br/>• Sample rate: 48kHz"]
+            
+            Timestamp --> EncV
+            Normalize --> EncA
+        end
+        
+        subgraph StepH ["H: MUX (Combine)"]
+            Mux["MP4 MUXER"]
+            
+            EncV --> Mux
+            EncA --> Mux
+            
+            Mux --> Packetizer["Packetize for storage"]
+        end
+        
+        subgraph StepI ["I: WRITE TO TEMP STORAGE"]
+            Packetizer --> Writer["TEMP STORAGE WRITER"]
+            Writer --> Buffer["BUFFER (64 MB)"]
+            Buffer --> Disk["💾 NVMe SSD ARRAY"]
+            
+            Disk --> File["📁 /temp/meeting_123_partial.mp4"]
+            
+            File --> FileState["FILE STATE: OPEN and GROWING"]
+            FileState --> FileSize["SIZE at 10:05: 0 MB<br/>SIZE at 10:10: 225 MB<br/>SIZE at 10:30: 1.12 GB<br/>SIZE at 10:47: 1.35 GB"]
+        end
+        
+        Note_MCU["⚠️ ENTIRE CYCLE (A→I) REPEATS 30 TIMES PER SECOND<br/>Each cycle produces 1 frame of final video"]
+    end
+
+    subgraph Phase4_MCU ["PHASE 4: MEETING ENDS (T=10:47:00)"]
+        direction TB
+        
+        End["Last participant leaves"] --> SignalEnd["Signaling: Meeting ended"]
+        SignalEnd --> SFUEnd["SFU stops sending to MCU"]
+        
+        SFUEnd --> MCUEnd["MCU finishes current frame"]
+        MCUEnd --> Flush["Flush all buffers to disk"]
+        Flush --> UpdateHeader["Update MP4 header with:<br/>• Total duration: 47:23<br/>• Total frames: 85,140<br/>• Final metadata"]
+        UpdateHeader --> CloseFile["Close file handle"]
+        
+        CloseFile --> FinalFile["📁 FINAL FILE: meeting_123_partial.mp4 (1.35 GB)"]
+        FinalFile --> Upload["Upload to cloud storage"]
+        Upload --> Cloud["☁️ AWS S3 / Azure Blob / Google Drive"]
+        Cloud --> DB["Update database with location"]
+        DB --> Notify["Send email notification"]
+    end
+
+    subgraph Timeline_MCU ["TIMELINE - MCU PATH"]
+        T1["10:00 - Meeting starts"] --> T2["10:05 - Record starts"]
+        T2 --> T3["10:05-10:47 - MCU processing continuously"]
+        T3 --> T4["10:47 - Meeting ends"]
+        T4 --> T5["10:47:02 - File finalized"]
+        T5 --> T6["10:52 - Email sent"]
+    end

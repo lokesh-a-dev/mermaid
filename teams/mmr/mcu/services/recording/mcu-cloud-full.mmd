@@ -1,0 +1,102 @@
+flowchart TB
+    subgraph Cloud_MCU ["MCU AS CLOUD RESOURCE - AWS EXAMPLE"]
+        
+        subgraph Regions ["MULTIPLE REGIONS"]
+            US_East["US-East (N. Virginia)"]
+            US_West["US-West (Oregon)"]
+            EU["EU (Frankfurt)"]
+            Asia["Asia (Singapore)"]
+        end
+        
+        subgraph US_East_Detail ["US-East Region - Detailed"]
+            direction TB
+            
+            VPC["VPC - 10.0.0.0/16"]
+            
+            subgraph Public_Subnet ["Public Subnet 10.0.1.0/24"]
+                ALB["Application Load Balancer
+                • Receives recording requests
+                • Routes to MCU instances"]
+            end
+            
+            subgraph Private_Subnet ["Private Subnet 10.0.2.0/24"]
+                direction TB
+                
+                ASG["Auto Scaling Group
+                • Min: 3 instances
+                • Max: 20 instances
+                • Scale based on CPU > 70%
+                • Scale based on queue depth > 100"]
+                
+                subgraph MCU_Instances ["MCU Instance Pool"]
+                    I1["MCU Instance 1
+                    Type: g4dn.xlarge
+                    Status: Recording Room A
+                    GPU: T4 (45%)
+                    Started: 10:00"]
+                    
+                    I2["MCU Instance 2
+                    Type: g4dn.xlarge
+                    Status: Recording Room B
+                    GPU: T4 (30%)
+                    Started: 10:15"]
+                    
+                    I3["MCU Instance 3
+                    Type: g4dn.xlarge
+                    Status: Idle (Standby)
+                    GPU: T4 (0%)
+                    Ready for allocation"]
+                    
+                    I4["MCU Instance 4
+                    Type: g4dn.xlarge
+                    Status: Recording Room C
+                    GPU: T4 (80%)
+                    Started: 09:30"]
+                end
+                
+                ASG --> MCU_Instances
+            end
+            
+            subgraph Storage_Subnet ["Storage Subnet 10.0.3.0/24"]
+                EFS["EFS (Shared Storage)
+                • Temp recordings
+                • NVMe-backed"]
+                
+                S3["S3 Bucket
+                • Final recordings
+                • Lifecycle policies
+                • 30-day hot, then glacier"]
+            end
+            
+            subgraph GPU_Subnet ["GPU Resources"]
+                GPU_Pool["GPU Pool Manager
+                • Allocates GPU to MCU instances
+                • Tracks VRAM usage
+                • NVIDIA T4/A10 instances"]
+            end
+            
+            Public_Subnet --> Private_Subnet
+            Private_Subnet --> Storage_Subnet
+            Private_Subnet --> GPU_Subnet
+        end
+        
+        subgraph Instance_Spec ["MCU INSTANCE SPECIFICATIONS"]
+            Spec["
+            AWS g4dn.xlarge:
+            • vCPU: 4
+            • RAM: 16 GB
+            • GPU: NVIDIA T4 (8GB VRAM)
+            • Storage: 100 GB NVMe SSD
+            • Network: Up to 25 Gbps
+            • Cost: ~$0.526/hour
+            
+            Can handle:
+            • 4-6 concurrent recordings (4-person each)
+            • OR 1-2 large grid recordings (25-person)
+            • OR 8-10 transcoding sessions
+            "]
+        end
+        
+        Regions --> US_East_Detail
+        US_East_Detail --> Instance_Spec
+    end

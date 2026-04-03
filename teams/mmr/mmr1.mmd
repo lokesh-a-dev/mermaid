@@ -1,0 +1,73 @@
+flowchart TB
+    subgraph Participants ["PARTICIPANTS"]
+        A["Participant A<br/>(PC - Good Network)"]
+        B["Participant B<br/>(PC - Good Network)"]
+        C["Participant C<br/>(Mobile - Slow)"]
+        D["Participant D<br/>(Legacy SIP Device)"]
+    end
+
+    subgraph MMR ["MULTIMEDIA ROUTER"]
+        direction TB
+        
+        subgraph SFU_Core ["SFU CORE"]
+            SFU_Packet["Packet Forwarding<br/>• Copies & forwards streams<br/>• No decoding/encoding"]
+            SFU_Simulcast["Simulcast<br/>• Multiple quality layers<br/>• Adaptive bitrate"]
+        end
+        
+        DynamicRouter["DYNAMIC ROUTER<br/>Decides SFU vs MCU"]
+        
+        subgraph MCU_Processor ["MCU PROCESSOR"]
+            MCU_Decode["Decode<br/>• H.264/VP8 → Raw"]
+            MCU_Mix["Mix<br/>• Audio mixing<br/>• Video compositing"]
+            MCU_Encode["Encode<br/>• Raw → H.264/VP8"]
+        end
+    end
+
+    subgraph Services ["SERVICES"]
+        Recording["Recording Service<br/>• Captures meetings<br/>• Saves to storage"]
+        Streaming["Streaming Service<br/>• Broadcasts to many<br/>• HLS/DASH output"]
+    end
+
+    subgraph Storage ["STORAGE"]
+        Store["Storage<br/>• MP4 files<br/>• Recordings archive"]
+    end
+
+    %% Connection Flow
+    A --> SFU_Core
+    B --> SFU_Core
+    C --> SFU_Core
+    D --> SFU_Core
+    
+    SFU_Core --> DynamicRouter
+    
+    %% Normal path - SFU only
+    DynamicRouter -- "Normal path" --> A
+    DynamicRouter -- "Normal path" --> B
+    
+    %% Transcoding path - via MCU
+    DynamicRouter -- "Transcoding needed" --> MCU_Processor
+    MCU_Processor --> C
+    MCU_Processor --> D
+    
+    %% Services paths
+    SFU_Core --> Recording
+    MCU_Processor --> Recording
+    Recording --> Store
+    
+    SFU_Core --> Streaming
+    MCU_Processor --> Streaming
+
+    %% Styling
+    classDef participant fill:#e1f5fe,stroke:#01579b
+    classDef sfu fill:#d4edda,stroke:#155724
+    classDef router fill:#fff3cd,stroke:#856404
+    classDef mcu fill:#f8d7da,stroke:#721c24
+    classDef service fill:#e2d5f1,stroke:#4a2c7a
+    classDef storage fill:#ffe0b0,stroke:#bf360c
+    
+    class A,B,C,D participant
+    class SFU_Core,SFU_Packet,SFU_Simulcast sfu
+    class DynamicRouter router
+    class MCU_Processor,MCU_Decode,MCU_Mix,MCU_Encode mcu
+    class Recording,Streaming service
+    class Store storage

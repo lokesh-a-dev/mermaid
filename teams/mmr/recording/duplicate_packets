@@ -1,0 +1,25 @@
+Before Recording 
+
+Stream Map:
+┌─────────┬──────────────┬─────────────────┐
+│ Stream  │ Publisher    │ Subscribers     │
+├─────────┼──────────────┼─────────────────┤
+│ 1234    │ Participant A│ [B, C, D]       │
+│ 5678    │ Participant B│ [A, C, D]       │
+│ 9012    │ Participant C│ [A, B, D]       │
+│ 3456    │ Participant D│ [A, B, C]       │
+└─────────┴──────────────┴─────────────────┘
+
+--------------------------------------------------------------------
+
+After Recording 
+
+Stream Map:
+┌─────────┬──────────────┬─────────────────────────┐
+│ Stream  │ Publisher    │ Subscribers + Recording │
+├─────────┼──────────────┼─────────────────────────┤
+│ 1234    │ Participant A│ [B, C, D, RECORDING]    │
+│ 5678    │ Participant B│ [A, C, D, RECORDING]    │
+│ 9012    │ Participant C│ [A, B, D, RECORDING]    │
+│ 3456    │ Participant D│ [A, B, C, RECORDING]    │
+└─────────┴──────────────┴─────────────────────────┘

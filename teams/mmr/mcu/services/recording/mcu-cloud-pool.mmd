@@ -1,0 +1,72 @@
+flowchart TB
+    subgraph Cloud_Deployment ["MCU AS CLOUD RESOURCE"]
+        
+        subgraph Cloud_Provider ["CLOUD PROVIDER (AWS/GCP/Azure)"]
+            Region1["REGION: US-East (Virginia)"]
+            Region2["REGION: US-West (Oregon)"]
+            Region3["REGION: Europe (Frankfurt)"]
+            Region4["REGION: Asia (Singapore)"]
+        end
+        
+        subgraph Region1_Detail ["US-East Region Details"]
+            direction TB
+            
+            Subnet1["MCU SUBNET A
+            • 10.0.1.0/24
+            • Recording MCUs"]
+            
+            Subnet2["MCU SUBNET B
+            • 10.0.2.0/24
+            • Transcoding MCUs"]
+            
+            Subnet3["GPU SUBNET
+            • 10.0.3.0/24
+            • GPU instances"]
+            
+            ASG["AUTO-SCALING GROUP
+            • Min: 5 instances
+            • Max: 50 instances
+            • Scale based on CPU > 70%
+            • Scale based on queue depth"]
+            
+            LB["LOAD BALANCER
+            • Internal
+            • Distributes recording requests"]
+        end
+        
+        subgraph MCU_Instance ["SINGLE MCU INSTANCE - SPECS"]
+            Specs["INSTANCE TYPE: 
+            • AWS: g4dn.xlarge
+            • GCP: n1-standard-4 + T4 GPU
+            • Azure: NC4as T4 v3
+            
+            SPECIFICATIONS:
+            • 4 vCPUs
+            • 16 GB RAM
+            • NVIDIA T4 GPU (8GB VRAM)
+            • 100 GB SSD
+            • 10 Gbps network"]
+        end
+        
+        subgraph Instance_Pool ["INSTANCE POOL"]
+            I1["MCU Instance 1
+            Recording Room A
+            GPU: 45% used"]
+            
+            I2["MCU Instance 2
+            Recording Room B
+            GPU: 30% used"]
+            
+            I3["MCU Instance 3
+            Recording Room C
+            GPU: 80% used"]
+            
+            I4["MCU Instance 4
+            Idle - Standby
+            GPU: 0% used"]
+        end
+        
+        Cloud_Provider --> Region1_Detail
+        Region1_Detail --> ASG --> Instance_Pool
+        Instance_Pool --> MCU_Instance
+    end

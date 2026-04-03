@@ -1,0 +1,49 @@
+flowchart TB
+    subgraph Speaker_Detail ["ACTIVE SPEAKER DETECTOR - Who's Talking Now"]
+        direction TB
+        
+        AudioLevels["AUDIO LEVELS
+        Received every 20ms from all 100 clients
+        100 small integers (0-255)"]
+        
+        Buffer["SLIDING WINDOW
+        Store last 5 seconds of levels
+        250 samples per client (50/sec × 5 sec)
+        100 × 250 = 25,000 samples total"]
+        
+        Algorithm["DETECTION ALGORITHM:
+        1. Find client with highest average level
+           in last 200ms
+        2. Must be above threshold (not silence)
+        3. Must not be echo
+        4. If same as last speaker, continue
+        5. If new speaker, trigger switch"]
+        
+        Current["CURRENT SPEAKER: Person 37
+        Started at: 10:47:23
+        Duration: 2.3 seconds so far
+        Confidence: HIGH (clearly talking)"]
+        
+        Recent["RECENT SPEAKERS (last 5 seconds):
+        [12, 45, 78, 23]
+        Each with timestamp when they stopped"]
+        
+        Update["UPDATE ROUTER:
+        Person 37's video → HIGH priority to all
+        Recent speakers → MEDIUM priority
+        Others → LOW priority
+        
+        Update Layer Map:
+        Increase quality for speaker
+        Decrease quality for inactive"]
+        
+        AudioLevels --> Buffer --> Algorithm
+        Algorithm --> Current
+        Algorithm --> Recent
+        Current --> Update
+        Recent --> Update
+        
+        Performance["PERFORMANCE:
+        50 updates/sec
+        Simple comparisons, minimal CPU"]
+    end

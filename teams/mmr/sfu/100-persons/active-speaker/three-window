@@ -1,0 +1,40 @@
+Person A's Audio:
+Seconds: 0.0   0.1   0.2   0.3   0.4   0.5   0.6   0.7
+        [H]   [i]   [,]   [cough][how] [are] [you] [?]
+         ↑     ↑     ↑      ↑     ↑     ↑     ↑     ↑
+Instant: Yes   Yes   Yes    Yes   Yes   Yes   Yes   Yes
+        (Oops - cough looks like speech!)
+
+Medium:  [H,i,] [cough,how] [are,you,?]
+         Yes!   Wait...     Yes!
+        (Medium sees: "Hmm, cough was short - suspicious")
+
+Long:    [Everything so far]
+         Yes! (Still speaking)
+
+
+
+
+Alice's Total = Instant Score (2.94) + Medium Score (2.51) + Long Score (2.25)
+              = 7.7 points
+
+Bob's Total   = Instant (0) + Medium (0) + Long (0) 
+              = 0 points
+
+Charlie's Total = Instant (2.94) + Medium (1.2) + Long (0.8) 
+                = 4.94 points
+
+
+Minimum requirements:
+- Instant score > 0.5  ✓ Alice has 2.94
+- Medium score > 1.5   ✓ Alice has 2.51
+- Long score > 1.5     ✓ Alice has 2.25
+
+Alice passes all three! She IS speaking.
+
+Charlie has:
+- Instant: 2.94 (>0.5) ✓
+- Medium: 1.2 (<1.5) ✗
+- Long: 0.8 (<1.5) ✗
+
+Charlie fails! He might have coughed or said something very brief.

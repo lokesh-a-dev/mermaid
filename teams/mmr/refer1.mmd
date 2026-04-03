@@ -1,0 +1,94 @@
+flowchart TB
+    subgraph Clients ["CLIENT DEVICES"]
+        C1["① Participant A<br/>(Speaker)"]
+        C2["② Participant B<br/>(Viewer)"]
+        C3["③ Participant C<br/>(Mobile)"]
+        C4["④ Participant D<br/>(Viewer)"]
+    end
+
+    subgraph Control ["CONTROL PLANE"]
+        LB["⑤ Load Balancer"]
+        Sig["⑥ Signaling Server<br/>• Join/leave<br/>• Room state"]
+        Zone["⑦ Zone Controller<br/>• Assigns media servers<br/>• Load balancing"]
+    end
+
+    subgraph Media ["MEDIA SERVERS"]
+        direction TB
+        
+        SFU["⑧ SFU (Selective Forwarding Unit)<br/>• Forwards streams without modifying<br/>• Used for: Live calls"]
+        
+        MCU["⑨ MCU (Multipoint Control Unit)<br/>• Decodes → Mixes → Encodes<br/>• Used for: Recording, Transcoding"]
+        
+        Rec["⑩ Recording Service<br/>• Captures streams<br/>• Saves to storage"]
+        
+        Stream["⑪ Streaming Service<br/>• Broadcasts to many viewers<br/>• HLS/DASH output"]
+    end
+
+    subgraph Storage ["STORAGE"]
+        Store["⑫ Cloud Storage<br/>• MP4 files<br/>• Recordings archive"]
+    end
+
+    subgraph Fallback ["FALLBACK"]
+        TURN["⑬ TURN Relay<br/>• Forwards when direct connection fails"]
+    end
+
+    %% CONNECTION FLOW - MAIN SEQUENCE
+    C1 -- "1. Join request" --> LB
+    C2 -- "1. Join request" --> LB
+    C3 -- "1. Join request" --> LB
+    C4 -- "1. Join request" --> LB
+    
+    LB -- "2. Forward to signaling" --> Sig
+    Sig -- "3. Request server assignment" --> Zone
+    Zone -- "4. Return SFU IP" --> Sig
+    Sig -- "5. Send connection details" --> C1
+    Sig -- "5. Send connection details" --> C2
+    Sig -- "5. Send connection details" --> C3
+    Sig -- "5. Send connection details" --> C4
+
+    %% MEDIA FLOW - NORMAL CALL
+    C1 -- "6. Publish stream" --> SFU
+    C2 -- "6. Publish stream" --> SFU
+    C3 -- "6. Publish stream" --> SFU
+    C4 -- "6. Publish stream" --> SFU
+    
+    SFU -- "7. Forward streams" --> C1
+    SFU -- "7. Forward streams" --> C2
+    SFU -- "7. Forward streams" --> C3
+    SFU -- "7. Forward streams" --> C4
+
+    %% RECORDING PATH
+    SFU -- "8. Duplicate to recording" --> Rec
+    Rec -- "9. Save recording" --> Store
+
+    %% MCU PATH (for transcoding/mixing)
+    SFU -- "10. Send to MCU (when needed)" --> MCU
+    MCU -- "11. Return processed stream" --> SFU
+    MCU -- "11. Send to recording" --> Rec
+
+    %% STREAMING PATH
+    SFU -- "12. Send to streaming" --> Stream
+    Stream -- "13. Broadcast" --> Internet["Thousands of viewers"]
+
+    %% FALLBACK PATH
+    C3 -- "14. Direct connection fails" --> TURN
+    TURN -- "15. Relay through TURN" --> SFU
+
+    %% STYLING
+    classDef client fill:#e1f5fe,stroke:#01579b
+    classDef control fill:#fff3e0,stroke:#ff6f00
+    classDef sfu fill:#e8f5e8,stroke:#1b5e20
+    classDef mcu fill:#f3e5f5,stroke:#4a148c
+    classDef rec fill:#fff8e1,stroke:#ff6f00
+    classDef stream fill:#e0f2f1,stroke:#00695c
+    classDef storage fill:#ffebee,stroke:#b71c1c
+    classDef fallback fill:#ffebee,stroke:#b71c1c
+    
+    class C1,C2,C3,C4 client
+    class LB,Sig,Zone control
+    class SFU sfu
+    class MCU mcu
+    class Rec rec
+    class Stream stream
+    class Store storage
+    class TURN fallback

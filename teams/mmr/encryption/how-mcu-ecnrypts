@@ -1,0 +1,9 @@
+Because the mcu act as a client here 
+MCU'S KEY RING:
+├── 🔑 KEY_A_MCU (from Client A)
+├── 🔑 KEY_B_MCU (from Client B)
+├── 🔑 KEY_C_MCU (from Client C)
+└── 🔑 KEY_MCU_SFU (for talking to SFU, separate)
+
+The MCU can decrypt ANY stream sent to it
+because each client established a key WITH the MCU

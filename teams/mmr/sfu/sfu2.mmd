@@ -1,0 +1,129 @@
+flowchart TB
+    subgraph SFU_Full ["SFU - COMPLETE INTERNAL ARCHITECTURE"]
+        direction TB
+        
+        subgraph Ingress ["INGRESS LAYER - Packet Reception"]
+            Ports["UDP Port Range<br/>10000-50000"]
+            
+            subgraph Demux ["Packet Demultiplexer"]
+                direction LR
+                Parse["Parse RTP Header"]
+                Extract["Extract SSRC"]
+                Route["Route to Stream Queue"]
+            end
+        end
+        
+        subgraph PerStream ["PER-STREAM PROCESSING (For each participant)"]
+            direction TB
+            
+            subgraph Jitter ["JITTER BUFFER"]
+                Reorder["Reorder out-of-order packets<br/>1,3,2 → 1,2,3"]
+                DetectLoss["Detect missing packets<br/>Request NACK if needed"]
+                Smooth["Timing recovery<br/>30-200ms buffer"]
+            end
+            
+            subgraph StreamState ["STREAM STATE"]
+                SSRC["SSRC: 1001 (Participant A)"]
+                SeqNum["Last Sequence: 1234"]
+                Timestamp["Last Timestamp: 98765"]
+                Codec["Codec: H.264 / VP8"]
+                Layers["Simulcast Layers:<br/>High (720p), Medium (360p), Low (180p)"]
+            end
+        end
+        
+        subgraph Core ["SFU CORE - Central Router"]
+            direction TB
+            
+            subgraph Tables ["ROUTING TABLES"]
+                StreamMap["STREAM MAP<br/>Stream ID → Publisher"]
+                SubMap["SUBSCRIBER MAP<br/>Stream ID → [Subscribers]"]
+                ClientMap["CLIENT MAP<br/>Client ID → Connection Details"]
+                LayerMap["LAYER MAP<br/>Client → Current Quality Layer"]
+            end
+            
+            subgraph Router ["PACKET ROUTER"]
+                Lookup["For each incoming packet:<br/>1. Find stream in StreamMap<br/>2. Find subscribers in SubMap<br/>3. Route to each subscriber's queue"]
+            end
+        end
+        
+        subgraph BWE ["BANDWIDTH ESTIMATION ENGINE"]
+            direction TB
+            
+            subgraph Estimators ["Estimators"]
+                GCC["Google Congestion Control<br/>• Delay-based estimation<br/>• Loss-based estimation"]
+                TWCC["Transport-Wide CC<br/>• Per-packet feedback"]
+                REMB["Receiver Estimated Max Bitrate<br/>• REMB messages"]
+            end
+            
+            subgraph Decisions ["Bandwidth Decisions"]
+                Calc["Calculate available bandwidth"]
+                Detect["Detect congestion"]
+                Adjust["Adjust quality recommendations"]
+            end
+        end
+        
+        subgraph Simulcast ["SIMULCAST CONTROLLER"]
+            direction TB
+            
+            LayersAvail["Available Layers:<br/>• High: 1280x720, 1.5 Mbps<br/>• Medium: 640x360, 500 Kbps<br/>• Low: 320x180, 150 Kbps"]
+            
+            DecisionLogic["Layer Selection Logic:<br/>IF bandwidth > 1 Mbps → HIGH<br/>IF bandwidth > 400 Kbps → MEDIUM<br/>ELSE → LOW"]
+        end
+        
+        subgraph RTCP ["RTCP HANDLER"]
+            direction TB
+            
+            IncomingRTCP["Incoming RTCP:<br/>• Receiver Reports (packet loss)<br/>• PLI (Picture Loss Indication)<br/>• FIR (Full Intra Request)<br/>• NACK (Negative ACK)"]
+            
+            OutgoingRTCP["Outgoing RTCP:<br/>• Forward PLI to publisher<br/>• Forward NACK to publisher<br/>• Generate sender reports"]
+        end
+        
+        subgraph Egress ["EGRESS LAYER - Per-Client Output Queues"]
+            direction TB
+            
+            subgraph Queues ["OUTPUT QUEUES (One per client)"]
+                Q1["Client A Queue<br/>[packets to A]"]
+                Q2["Client B Queue<br/>[packets to B]"]
+                Q3["Client C Queue<br/>[packets to C]"]
+                Q4["Client D Queue<br/>[packets to D]"]
+            end
+            
+            subgraph Schedulers ["PACKET SCHEDULERS"]
+                Sched1["Rate-limited send"]
+                Sched2["Rate-limited send"]
+                Sched3["Rate-limited send"]
+                Sched4["Rate-limited send"]
+            end
+        end
+        
+        subgraph Monitor ["MONITOR & STATS"]
+            Metrics["Metrics:<br/>• Packets in/out<br/>• Bitrate per stream<br/>• Packet loss per client<br/>• Active participants"]
+            Health["Health checks:<br/>• Connection timeouts<br/>• Queue overflows"]
+        end
+        
+        %% Connections
+        Ports --> Demux
+        Demux --> PerStream
+        PerStream --> Router
+        Router <--> Tables
+        Router --> BWE
+        BWE --> Simulcast
+        Simulcast --> Router
+        RTCP <--> Router
+        Router --> Queues
+        Queues --> Schedulers
+        Monitor <--> Router
+        Monitor <--> Queues
+    end
+    
+    subgraph Clients ["PARTICIPANTS"]
+        PubA["Publisher A<br/>Sends 1 stream"]
+        SubB["Subscriber B<br/>Receives streams"]
+        SubC["Subscriber C<br/>Receives streams"]
+        SubD["Subscriber D<br/>Receives streams"]
+    end
+    
+    PubA --> Ports
+    Schedulers --> SubB
+    Schedulers --> SubC
+    Schedulers --> SubD

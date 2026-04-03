@@ -1,0 +1,139 @@
+┌─────────────────────────────────────────────────────────────────┐
+│ User A (India) wants to call User B (USA)                       │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ User A Client → WebSocket message to Signaling Server A (India)  │
+│                Type: "call"                                      │
+│                Body: {targetUserId: "userB"}                     │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India)                                       │
+│   • Receives call request                                         │
+│   • Calls Presence Service to check if User B is online          │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Presence Service → Redis: GET presence:userB                     │
+│                  ← Returns "online"                              │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India)                                       │
+│   • User B is online                                              │
+│   • Calls Room Manager to create room                            │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Room Manager                                                     │
+│   • Generates unique room ID: room_12345                         │
+│   • Creates Redis hash: room:room_12345                          │
+│     - hostId: userA                                              │
+│     - roomName: "Call between A and B"                           │
+│     - creationTime: timestamp                                    │
+│     - participants: 0                                            │
+│   • Returns room ID to Signaling Server A                        │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India)                                       │
+│   • Publishes notification to Redis Pub/Sub                      │
+│     Channel: "user:{userB}:notifications"                        │
+│     Message: {type: "incoming_call", roomId: "room_12345",       │
+│               caller: "userA"}                                   │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Redis Pub/Sub                                                    │
+│   • Delivers notification to all subscribers of userB channel    │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server B (AWS US)                                      │
+│   • Subscribed to userB notifications                            │
+│   • Receives incoming_call message                               │
+│   • Sends WebSocket message to User B client                     │
+│     Type: "incoming_call"                                        │
+│     Body: {caller: "userA", roomId: "room_12345"}                │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ User B sees incoming call screen                                 │
+│   • User B clicks "Accept"                                       │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ User B Client → WebSocket message to Signaling Server B          │
+│                Type: "accept_call"                               │
+│                Body: {roomId: "room_12345"}                      │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server B (AWS US)                                      │
+│   • Calls Room Manager to add participant                        │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Room Manager                                                     │
+│   • Adds userB to Redis set: room:room_12345:participants        │
+│   • Updates participant count                                    │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server B (AWS US)                                      │
+│   • Generates SDP answer                                         │
+│   • Sends to Signaling Server A via Redis                        │
+│   • Publishes to channel: "room:{roomId}"                        │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India)                                       │
+│   • Receives SDP answer from Redis                               │
+│   • Generates SDP offer                                          │
+│   • Exchanges ICE candidates                                     │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Both Signaling Servers decide call mode                          │
+│   • Participants count = 2 → Use P2P mode                        │
+│   • No SFU needed                                                │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A → Client A: connection details                │
+│ Signaling Server B → Client B: connection details                │
+│   • Both clients have SDP and ICE candidates                     │
+│   • They attempt direct WebRTC connection                        │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ STUN/TURN Helpers                                                │
+│   • STUN helps find public IPs                                   │
+│   • If direct fails, TURN relays media                           │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Direct P2P Connection Established                                │
+│   • Media flows directly between User A and User B               │
+│   • No media server in path                                      │
+│   • Lowest possible latency                                      │
+└─────────────────────────────────────────────────────────────────┘

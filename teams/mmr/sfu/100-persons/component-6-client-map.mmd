@@ -1,0 +1,38 @@
+flowchart TB
+    subgraph ClientMap_Detail ["CLIENT MAP - Address Directory"]
+        direction TB
+        
+        Array["ARRAY OF 100 ENTRIES
+        Indexed by client ID (0-99)
+        Direct lookup, no hashing needed"]
+        
+        Entry["ENTRY FORMAT:
+        struct client_info {
+            uint32_t ip_addr;        // IPv4 address
+            uint16_t port;            // UDP port
+            uint16_t padding;         // Alignment
+            uint32_t socket_fd;        // Socket descriptor
+            uint32_t bandwidth;        // Current estimate
+            uint16_t rtt;              // Round trip time
+            uint8_t target_quality;     // Target quality
+            uint8_t current_quality;    // Current quality
+            uint32_t packets_sent;      // Stats
+            uint32_t packets_lost;      // Stats
+            uint64_t last_activity;     // Timestamp
+        }  // Total: ~32 bytes"]
+        
+        Example["EXAMPLE: Client 37
+        ip_addr = 203.0.113.37
+        port = 3478
+        socket_fd = 127
+        bandwidth = 1.8 Mbps
+        target_quality = HIGH
+        rtt = 45ms"]
+        
+        Lookup["LOOKUP: O(1)
+        Given client_id, get client_info instantly"]
+        
+        Array --> Entry --> Example --> Lookup
+        
+        Memory["MEMORY: 100 × 32 = 3.2 KB"]
+    end

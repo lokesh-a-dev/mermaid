@@ -1,0 +1,74 @@
+Step 1: User enters username/password
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Client → POST /api/auth/login                                   │
+│         Body: {username, password}                              │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ API Gateway (DC)                                                │
+│   • Terminates SSL                                               │
+│   • Routes to Auth Service                                       │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Auth Service (DC)                                                │
+│   • Validates username/password against PostgreSQL               │
+│   • Generates JWT token (expires in 15 min)                      │
+│   • Stores token metadata in Redis: session:{token}              │
+│   • Returns token to client                                      │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Client receives token                                            │
+│   • Stores token locally                                         │
+│   • Now ready to establish WebSocket connection                  │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Client → WebSocket wss://api.example.com/signal                  │
+│         Header: Authorization: Bearer {token}                    │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ API Gateway                                                     │
+│   • Validates token with Auth Service                            │
+│   • Upgrades connection to WebSocket                             │
+│   • Routes to Signaling Server                                   │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server                                                 │
+│   • Receives WebSocket connection                                │
+│   • Calls Session Manager to create session                      │
+│   • Calls Presence Service to set status online                  │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Session Manager                                                  │
+│   • Creates session in Redis: session:{token}                    │
+│   • Stores: userId, serverId, connectionTime                     │
+│   • Sets expiry: 60 seconds (reconnection window)                │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Presence Service                                                 │
+│   • Sets status in Redis: presence:{userId} = "online"           │
+│   • Sets expiry: 60 seconds                                      │
+│   • Publishes to Redis Pub/Sub: presence:{userId} changed        │
+│   • All contacts with subscribed presence receive update         │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ User is now online and ready to make/receive calls               │
+└─────────────────────────────────────────────────────────────────┘

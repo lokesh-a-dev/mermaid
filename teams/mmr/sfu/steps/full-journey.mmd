@@ -1,0 +1,45 @@
+sequenceDiagram
+    participant Pub as Publisher A
+    participant Ingress as Ingress + Demux
+    participant Jitter as Jitter Buffer
+    participant Router as Packet Router
+    participant Tables as Routing Tables
+    participant BWE as Bandwidth Estimator
+    participant Sim as Simulcast Ctrl
+    participant RTCP as RTCP Handler
+    participant Queue as Queue B
+    participant Sub as Subscriber B
+
+    Note over Pub,Sub: THE COMPLETE SFU PIPELINE (One packet)
+    
+    Pub->>Ingress: 1. Send RTP packet (Seq=1234, SSRC=1001)
+    
+    Ingress->>Ingress: 2. Parse header, extract SSRC
+    Ingress->>Jitter: 3. Push to jitter buffer
+    
+    Jitter->>Jitter: 4. Reorder if needed, check for gaps
+    Jitter->>Router: 5. Release ordered packet
+    
+    Router->>Tables: 6. Query: Who wants stream 1001?
+    Tables-->>Router: 7. Subscribers: [B, C, D]
+    
+    Router->>BWE: 8. Get bandwidth for B
+    BWE-->>Router: 9. B's bandwidth: 850 Kbps
+    
+    Router->>Sim: 10. What quality for B?
+    Sim-->>Router: 11. MEDIUM layer (640x360)
+    
+    Router->>Router: 12. Check: Is this packet from MEDIUM layer? Yes
+    
+    Router->>RTCP: 13. Check if any RTCP needed
+    RTCP-->>Router: 14. No pending requests
+    
+    Router->>Router: 15. Rewrite header for B:
+        Note right of Router: Seq=5678 (B's sequence)<br/>Timestamp adjusted<br/>Extensions for B
+    
+    Router->>Queue: 16. Push to B's output queue
+    
+    Queue->>Queue: 17. Rate-limited scheduling
+    Queue->>Sub: 18. Send to B:203.0.113.25:3479
+    
+    Note over Pub,Sub: TOTAL TIME: <1ms (no decoding!)

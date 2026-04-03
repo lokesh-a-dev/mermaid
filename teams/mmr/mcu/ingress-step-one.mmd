@@ -1,0 +1,11 @@
+flowchart LR
+    subgraph Arrival ["STEP 1: All Streams Arrive at MCU"]
+        direction TB
+        
+        A["Person A sends<br/>4K H.265 (20 Mbps)"] --> MCU["MCU ENTRY POINT"]
+        B["Person B sends<br/>720p H.264 (1.5 Mbps)"] --> MCU
+        C["Person C sends<br/>480p H.264 (500 Kbps)"] --> MCU
+        D["Person D sends<br/>H.263 (384 Kbps)"] --> MCU
+        
+        MCU --> Note["📥 MCU now has 4 different streams<br/>All different sizes, codecs, qualities"]
+    end

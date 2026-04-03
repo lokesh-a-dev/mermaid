@@ -1,0 +1,11 @@
+graph TB
+    RTCP[RTCP Packet Types] --> SR[SR - Sender Report<br/>Sent by media senders]
+    RTCP --> RR[RR - Receiver Report<br/>Sent by media receivers]
+    RTCP --> SDES[SDES - Source Description<br/>CNAME, name, email]
+    RTCP --> BYE[BYE - Goodbye<br/>Leaving the session]
+    RTCP --> APP[APP - Application-defined<br/>Custom data]
+    RTCP --> XR[XR - Extended Reports<br/>Detailed stats]
+    RTCP --> REMB[REMB - Receiver Estimated<br/>Max Bitrate]
+    RTCP --> NACK[NACK - Negative ACK<br/>Request retransmission]
+    RTCP --> PLI[PLI - Picture Loss Indication<br/>Request keyframe]
+    RTCP ===> WEBRTC[WebRTC-Specific Extensions]

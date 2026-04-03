@@ -1,0 +1,32 @@
+flowchart TB
+    subgraph Step5 ["STEP 5: Simulcast Controller [citation:7]"]
+        direction TB
+        
+        subgraph Publisher ["Publisher A sends 3 layers"]
+            L1["HIGH: 1280x720, 1.5 Mbps"]
+            L2["MEDIUM: 640x360, 500 Kbps"]
+            L3["LOW: 320x180, 150 Kbps"]
+        end
+        
+        subgraph BWE_Input ["BWE for each subscriber"]
+            BW_B["Client B: 850 Kbps"]
+            BW_C["Client C: 2.2 Mbps"]
+            BW_D["Client D: 300 Kbps"]
+        end
+        
+        subgraph Decision ["Layer Selection [citation:5]"]
+            D1["B: 850 Kbps → MEDIUM"]
+            D2["C: 2.2 Mbps → HIGH"]
+            D3["D: 300 Kbps → LOW"]
+        end
+        
+        subgraph Forward ["SFU forwards appropriate layer"]
+            F1["To B: Forward MEDIUM layer"]
+            F2["To C: Forward HIGH layer"]
+            F3["To D: Forward LOW layer"]
+        end
+        
+        Publisher --> Decision
+        BWE_Input --> Decision
+        Decision --> Forward
+    end

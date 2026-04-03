@@ -1,0 +1,22 @@
+sequenceDiagram
+    participant Creator as Room Creator
+    participant Signal as Signaling Server
+    participant DB as Database
+    participant Joiner as Joining User
+
+    Note over Creator,Joiner: PHASE 1: Creator shares room identifier
+    
+    Creator->>Signal: 1. Create room
+    Signal->>DB: 2. Store room record
+    DB-->>Signal: 3. Room created
+    Signal-->>Creator: 4. Return Room ID: "abc-123-xyz"
+    
+    Creator->>Joiner: 5. Share via link/email: "https://meet.com/abc-123-xyz"
+    
+    Note over Joiner,Signal: PHASE 2: Joiner uses identifier
+    
+    Joiner->>Signal: 6. Join request with "abc-123-xyz"
+    Signal->>DB: 7. Look up room
+    DB-->>Signal: 8. Room exists, active
+    Signal->>Signal: 9. Add joiner to in-memory room state
+    Signal-->>Joiner: 10. Join successful

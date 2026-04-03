@@ -1,0 +1,121 @@
+┌─────────────────────────────────────────────────────────────────┐
+│ User A (India) creates conference room                          │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India)                                       │
+│   • Receives "create_room" request                               │
+│   • Calls Room Manager to create room                            │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Room Manager                                                     │
+│   • Creates room: room_conf_12345                                │
+│   • Stores: hostId, roomName, creationTime, settings             │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India)                                       │
+│   • Returns room ID and join link to User A                      │
+│   • User A shares link with others                               │
+└─────────────────────────────────────────────────────────────────┘
+
+        │
+        │  User B (USA) clicks join link
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server B (AWS US) receives join request               │
+│   • Calls Room Manager to add participant                        │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Room Manager                                                     │
+│   • Adds userB to room:room_conf_12345:participants              │
+│   • Participant count now = 2                                    │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server B (AWS US)                                      │
+│   • Publishes to Redis Pub/Sub: room:{roomId} participant_joined │
+│   • All other Signaling Servers receive update                   │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ User C (Europe) joins similarly                                  │
+│   • Participant count now = 3                                    │
+└─────────────────────────────────────────────────────────────────┘
+
+        │
+        │ Call now has 3 participants → Need SFU
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India) detects participant count = 3        │
+│   • Decides to use SFU mode                                      │
+│   • Calls Zone Controller to request SFU assignment              │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Zone Controller (DC)                                             │
+│   • Queries Redis: HGETALL sfu:*                                 │
+│   • Finds all active SFU servers with their load                 │
+│   • Selects SFU with lowest active streams                       │
+│   • Returns SFU address to Signaling Server A                    │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India)                                       │
+│   • Calls Dynamic Router for cross-region routing                │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Dynamic Router (DC)                                              │
+│   • Checks latency matrix in Redis                               │
+│   • Participants: India, USA, Europe                             │
+│   • Calculates optimal routing:                                   │
+│     - All participants connect to same SFU (in DC)               │
+│     - Media flows from participants → DC SFU → others            │
+│   • Returns routing decision                                     │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Signaling Server A (India) sends SFU address to all participants │
+│   • To User A (India) via local WebSocket                        │
+│   • To Signaling Server B (AWS US) via Redis Pub/Sub             │
+│   • To Signaling Server C (AWS EU) via Redis Pub/Sub             │
+└─────────────────────────────────────────────────────────────────┘
+        │
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ All participants connect to SFU (DC)                             │
+│   • Each participant sends 1 stream to SFU                       │
+│   • SFU forwards each stream to other participants               │
+└─────────────────────────────────────────────────────────────────┘
+
+        │
+        │ SFU Heartbeat
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ SFU Server → Zone Controller (every 5 seconds)                  │
+│   • Reports: CPU usage, active streams, bandwidth                │
+│   • Zone Controller updates Redis: sfu:{sfuId} load              │
+└─────────────────────────────────────────────────────────────────┘
+
+        │
+        │ If Recording enabled
+        ▼
+┌─────────────────────────────────────────────────────────────────┐
+│ Recording Service connects to SFU                                │
+│   • Receives copy of all media streams                           │
+│   • Mixes audio, composes video, saves as MP4                    │
+│   • After call, uploads to S3                                    │
+└─────────────────────────────────────────────────────────────────┘

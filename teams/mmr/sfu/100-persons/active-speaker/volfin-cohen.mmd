@@ -1,0 +1,37 @@
+graph TD
+    subgraph "Level 1: Immediates (τ₁ = 10-30ms)"
+        I1[Frame 1<br/>Level=42]
+        I2[Frame 2<br/>Level=38]
+        I3[Frame 3<br/>Level=45]
+        I4[Frame 4<br/>Level=127]
+        I5[Frame 5<br/>Level=41]
+        I6[Frame 6<br/>Level=39]
+        I7[Frame 7<br/>Level=127]
+        I8[Frame 8<br/>Level=44]
+        I9[Frame 9<br/>Level=40]
+        I10[Frame 10<br/>Level=37]
+    end
+    
+    subgraph "Level 2: Mediums (τ₂ = 150ms)"
+        M1[15 frames → 1 medium]
+        M2[15 frames → 1 medium]
+        M3[15 frames → 1 medium]
+    end
+    
+    subgraph "Level 3: Longs (τ₃ = 1.5s)"
+        L1[10 mediums → 1 long]
+    end
+    
+    I1 --> M1
+    I2 --> M1
+    I3 --> M1
+    I4 --> M1
+    I5 --> M1
+    I6 --> M1
+    I7 --> M2
+    I8 --> M2
+    I9 --> M2
+    I10 --> M2
+    
+    M1 --> L1
+    M2 --> L1

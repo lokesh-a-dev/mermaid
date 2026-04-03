@@ -1,0 +1,233 @@
+flowchart TD
+    %% ==================== MEDIA SERVER CORE ARCHITECTURE ====================
+    subgraph MEDIA_SERVER[MEDIA SERVER - SFU + MCU HYBRID ARCHITECTURE]
+        direction TB
+        
+        %% ===== INGEST LAYER =====
+        subgraph Ingest[Ingestion Layer - Media Input]
+            direction LR
+            Ingest1[SRTP/UDP Receiver<br/>RTP/RTCP Packets]
+            Ingest2[WebRTC Gateway<br/>ICE/DTLS/SRTP]
+            Ingest3[RTMP/HLS Receiver<br/>For External Streams]
+            Ingest4[SIP/RTP Gateway<br/>Legacy Telephony]
+        end
+        
+        %% ===== SFU CORE =====
+        subgraph SFU[SFU CORE - Selective Forwarding Unit]
+            direction TB
+            
+            subgraph SFU_Control[SFU Control Plane]
+                SC1[Session Manager<br/>Peer Connections]
+                SC2[Room Manager<br/>Meeting Rooms]
+                SC3[Participant Tracker<br/>Active Users]
+                SC4[Stream Registry<br/>Track Publications]
+            end
+            
+            subgraph SFU_Forwarding[SFU Forwarding Engine]
+                SF1[Ingress Handler<br/>Incoming Streams]
+                SF2[Stream Router<br/>Forwarding Logic]
+                SF3[Egress Handler<br/>Outgoing Streams]
+                SF4[Simulcast Selector<br/>Quality Layer Choice]
+            end
+            
+            subgraph SFU_Intelligence[SFU Intelligence Layer]
+                SI1[Bandwidth Estimator<br/>GCC/SCReAM]
+                SI2[Congestion Control<br/>Loss/Delay Based]
+                SI3[Jitter Buffer Manager<br/>NetEQ/PLC]
+                SI4[Packet Recovery<br/>FEC/NACK/RTX]
+            end
+            
+            subgraph SFU_Monitoring[SFU Monitoring]
+                SM1[Connection Stats<br/>RTT/Packet Loss]
+                SM2[Quality Metrics<br/>MOS Scores]
+                SM3[Resource Usage<br/>CPU/Memory/Bandwidth]
+                SM4[Health Checks<br/>Liveness/Readiness]
+            end
+        end
+        
+        %% ===== MCU CORE =====
+        subgraph MCU[MCU CORE - Multipoint Control Unit]
+            direction TB
+            
+            subgraph MCU_Control[MCU Control Plane]
+                MC1[Mix Session Manager]
+                MC2[Layout Controller<br/>Gallery/Speaker/PIP]
+                MC3[Transcoding Scheduler]
+                MC4[Output Stream Manager]
+            end
+            
+            subgraph MCU_Processing[MCU Processing Pipeline]
+                MP1[Video Decoder Pool<br/>H.264/VP8/AV1/HEVC]
+                MP2[Audio Decoder Pool<br/>Opus/AAC/PCMU/PCMA]
+                MP3[Video Compositor<br/>OpenGL/WebGL/Vulkan]
+                MP4[Audio Mixer<br/>Multi-channel Mix]
+                MP5[Video Encoder Pool<br/>x264/NVENC/QuickSync]
+                MP6[Audio Encoder Pool<br/>Opus/AAC]
+            end
+            
+            subgraph MCU_Effects[MCU Effects Engine]
+                ME1[Background Blur/Replace<br/>ML/AI Models]
+                ME2[Video Filters<br/>Color Correction/LUTs]
+                ME3[Audio Processing<br/>Noise Suppression/AGC]
+                ME4[Watermark Overlay<br/>Branding/Copyright]
+            end
+            
+            subgraph MCU_Output[MCU Output Formats]
+                MO1[Single Composite Stream<br/>Mixed Video+Audio]
+                MO2[Multi-Layout Streams<br/>Different Views]
+                MO3[Recording Format<br/>MP4/MKV]
+                MO4[Broadcast Format<br/>RTMP/HLS/DASH]
+            end
+        end
+        
+        %% ===== RECORDING ENGINE =====
+        subgraph Recording[Recording Engine]
+            direction LR
+            R1[Recording Scheduler<br/>Start/Stop/Pause]
+            R2[Stream Selector<br/>Active Speaker/Auto]
+            R3[Recording Mixer<br/>MCU-based Composition]
+            R4[Transcoder<br/>FFmpeg/GStreamer]
+            R5[Segmenter<br/>Chunk Generation]
+            R6[Encryptor<br/>AES-256/DRM]
+            R7[Storage Writer<br/>S3/Blob/File System]
+        end
+        
+        %% ===== BROADCAST ENGINE =====
+        subgraph Broadcast[Broadcast Engine]
+            direction LR
+            B1[Broadcast Mixer<br/>Single Stream Output]
+            B2[Packager<br/>HLS/DASH/CMAF]
+            B3[Origin Server<br/>For CDN Distribution]
+            B4[CDN Connector<br/>Push to Edge]
+        end
+        
+        %% ===== GATEWAY SERVICES =====
+        subgraph Gateway[Gateway Services]
+            direction LR
+            G1[H.323 Gateway<br/>OpenH323/Gatekeeper]
+            G2[SIP Gateway<br/>FreeSwitch/Asterisk]
+            G3[PSTN Gateway<br/>Twilio/Plivo]
+            G4[RTMP Gateway<br/>Streaming Platforms]
+        end
+        
+        %% ===== STORAGE INTEGRATION =====
+        subgraph Storage[Storage Integration]
+            direction LR
+            S1[Hot Storage<br/>SSD/NVMe - Recent]
+            S2[Cold Storage<br/>S3/Blob - Archive]
+            S3[Cache Layer<br/>Redis/Memcached]
+            S4[CDN Cache<br/>Edge Locations]
+        end
+    end
+
+    %% ==================== EXTERNAL INPUTS ====================
+    Participants[Meeting Participants<br/>Web/Mobile/Desktop]
+    LegacyDevices[Legacy H.323/SIP<br/>Room Systems]
+    BroadcastViewers[Broadcast Viewers<br/>CDN/Web]
+
+    %% ==================== INTERNAL CONNECTIONS ====================
+    %% Input to Ingest
+    Participants -->|WebRTC/RTMP| Ingest
+    LegacyDevices -->|H.323/SIP| Ingest
+    
+    %% Ingest to SFU
+    Ingest -->|Raw RTP Streams| SFU
+    
+    %% SFU Internal Flows
+    SFU_Control -->|Controls| SFU_Forwarding
+    SFU_Intelligence -->|Feedback| SFU_Forwarding
+    SFU_Forwarding -->|Stats| SFU_Monitoring
+    
+    %% SFU to Participants (Core Call)
+    SFU -->|Forwarded Streams| Participants
+    
+    %% SFU to MCU Paths
+    SFU -->|For Recording| Recording
+    SFU -->|For Mixing| MCU
+    SFU -->|For Broadcasting| Broadcast
+    
+    %% MCU Internal Flows
+    MCU_Control -->|Orchestrates| MCU_Processing
+    MCU_Control -->|Applies| MCU_Effects
+    MCU_Processing -->|Raw Frames| MCU_Effects
+    MCU_Effects -->|Processed Frames| MCU_Output
+    
+    %% MCU Outputs
+    MCU -->|Mixed Streams| Recording
+    MCU -->|Composite Stream| Broadcast
+    
+    %% Recording Flow
+    Recording -->|Store| Storage
+    
+    %% Broadcast Flow
+    Broadcast -->|HLS/DASH| BroadcastViewers
+    
+    %% Gateway Flow
+    Ingest -->|Legacy Protocols| Gateway
+    Gateway -->|Translated| SFU
+
+    %% ==================== MCU-SFU INTERACTION DETAIL ====================
+    subgraph Interaction[SFU-MCU INTERACTION PATTERNS]
+        direction LR
+        
+        I1[SFU: Stream Forwarding<br/>Low Latency, High Scale]
+        I2[Hybrid Switch<br/>Dynamic Routing]
+        I3[MCU: Stream Processing<br/>Mixing/Transcoding]
+        
+        I1 -->|Active Speakers| I2
+        I2 -->|When Processing Needed| I3
+        I3 -->|Mixed Stream| I1
+    end
+
+    %% ==================== USE CASE PATHS ====================
+    subgraph UseCases[USE CASE - ROUTING PATHS]
+        direction TB
+        
+        UC1[Interactive Call<br/>2-50 Participants]
+        UC2[Large Meeting<br/>50-1000 Participants]
+        UC3[Webinar/Broadcast<br/>1000+ Viewers]
+        UC4[Cloud Recording<br/>Any Size]
+        UC5[Legacy Integration<br/>H.323/SIP Rooms]
+        
+        UC1 -->|Pure SFU Path| SFU
+        UC2 -->|SFU + Simulcast| SFU
+        UC3 -->|SFU -> MCU -> CDN| Broadcast
+        UC4 -->|SFU -> MCU| Recording
+        UC5 -->|Gateway -> SFU| Gateway
+    end
+
+    %% ==================== COMPONENT DETAILS ====================
+    subgraph Details[KEY COMPONENT DETAILS]
+        direction TB
+        
+        D1[SFU: <br/>- Jitsi Videobridge<br/>- Mediasoup<br/>- Zoom MMR<br/>- LiveKit]
+        D2[MCU: <br/>- Kurento<br/>- OpenMCU<br/>- FreeSwitch MCU<br/>- Custom FFmpeg]
+        D3[Codecs: <br/>- Video: H.264/VP8/VP9/AV1<br/>- Audio: Opus/AAC/PCMU]
+        D4[Protocols: <br/>- WebRTC/SRTP<br/>- RTMP/HLS<br/>- SIP/H.323]
+        
+        D1 --- D2
+        D2 --- D3
+        D3 --- D4
+    end
+
+    %% ==================== STYLING ====================
+    classDef ingest fill:#e1d5e7,stroke:#4a148c,stroke-width:2px
+    classDef sfu fill:#bbdefb,stroke:#0d47a1,stroke-width:2px
+    classDef mcu fill:#ffccbc,stroke:#bf360c,stroke-width:2px
+    classDef record fill:#c8e6c9,stroke:#1b5e20,stroke-width:2px
+    classDef broadcast fill:#fff9c4,stroke:#f57f17,stroke-width:2px
+    classDef gateway fill:#d1c4e9,stroke:#311b92,stroke-width:2px
+    classDef storage fill:#b2ebf2,stroke:#006064,stroke-width:2px
+    classDef usecase fill:#f8bbd0,stroke:#880e4f,stroke-width:2px
+    classDef detail fill:#ffe0b2,stroke:#e65100,stroke-width:1px
+    
+    class Ingest,Ingest1,Ingest2,Ingest3,Ingest4 ingest
+    class SFU,SFU_Control,SC1,SC2,SC3,SC4,SFU_Forwarding,SF1,SF2,SF3,SF4,SFU_Intelligence,SI1,SI2,SI3,SI4,SFU_Monitoring,SM1,SM2,SM3,SM4 sfu
+    class MCU,MCU_Control,MC1,MC2,MC3,MC4,MCU_Processing,MP1,MP2,MP3,MP4,MP5,MP6,MCU_Effects,ME1,ME2,ME3,ME4,MCU_Output,MO1,MO2,MO3,MO4 mcu
+    class Recording,R1,R2,R3,R4,R5,R6,R7 record
+    class Broadcast,B1,B2,B3,B4 broadcast
+    class Gateway,G1,G2,G3,G4 gateway
+    class Storage,S1,S2,S3,S4 storage
+    class UseCases,UC1,UC2,UC3,UC4,UC5 usecase
+    class Details,D1,D2,D3,D4 detail
+    class Interaction,I1,I2,I3 usecase

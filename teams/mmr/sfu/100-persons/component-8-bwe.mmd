@@ -1,0 +1,48 @@
+flowchart TB
+    subgraph BWE_Detail ["BANDWIDTH ESTIMATOR - Per-Client Network Monitor"]
+        direction TB
+        
+        Input["INPUTS every 100ms:
+        • RTCP Receiver Reports from all clients
+        • Packet loss percentages
+        • Round trip times
+        • Jitter measurements"]
+        
+        Process["FOR EACH CLIENT (100 total):
+        1. Calculate loss rate = lost/received
+        2. Calculate RTT from timestamps
+        3. Estimate bandwidth using GCC algorithm"]
+        
+        GCC["GOOGLE CONGESTION CONTROL
+        Two estimators:
+        
+        Delay-based:
+        - Tracks packet arrival delay
+        - Detects early congestion
+        - Reacts quickly
+        
+        Loss-based:
+        - Tracks packet loss
+        - If loss < 2%: increase bandwidth
+        - If loss > 10%: decrease bandwidth
+        
+        Final = min(delay_estimate, loss_estimate)"]
+        
+        Update["UPDATE CLIENT MAP:
+        client[37].bandwidth = 1.8 Mbps
+        
+        UPDATE LAYER MAP:
+        if bandwidth > 1 Mbps: target = HIGH
+        if 400 Kbps - 1 Mbps: target = MEDIUM
+        if < 400 Kbps: target = LOW"]
+        
+        Output["OUTPUT to Router:
+        Per-client bandwidth estimates
+        Updated quality targets"]
+        
+        Input --> Process --> GCC --> Update --> Output
+        
+        Performance["PERFORMANCE:
+        100 clients × 2 reports/sec = 200 updates/sec
+        Trivial CPU usage"]
+    end

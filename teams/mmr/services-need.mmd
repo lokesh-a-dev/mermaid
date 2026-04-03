@@ -1,0 +1,15 @@
+flowchart LR
+    subgraph Services_Flow ["SERVICES & MCU"]
+        A["Live Meeting"] --> B{Which Service?}
+        
+        B -- "Recording" --> C{What kind?}
+        C -- "Individual streams" --> D["SFU Path<br/>• Raw streams<br/>• Post-process later"]
+        C -- "Fixed layout" --> E["MCU Path<br/>• Mix now<br/>• Single file"]
+        
+        B -- "Streaming" --> F["Always MCU"]
+        F --> G["MCU creates single stream"]
+        G --> H["Streaming Service packages"]
+        H --> I["CDN distributes"]
+        
+        B -- "Transcription" --> J["Can use SFU or MCU"]
+    end

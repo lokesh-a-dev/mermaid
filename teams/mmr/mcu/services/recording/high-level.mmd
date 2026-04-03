@@ -1,0 +1,62 @@
+flowchart TB
+    subgraph Overview ["RECORDING SERVICE - COMPLETE ARCHITECTURE"]
+        
+        subgraph LiveMeeting ["LIVE MEETING (SFU Path)"]
+            A["Participant A"] --> SFU["SFU CORE"]
+            B["Participant B"] --> SFU
+            C["Participant C"] --> SFU
+            D["Participant D"] --> SFU
+            
+            SFU -- "Live to all" --> A
+            SFU -- "Live to all" --> B
+            SFU -- "Live to all" --> C
+            SFU -- "Live to all" --> D
+        end
+        
+        subgraph Trigger ["RECORDING TRIGGER"]
+            Host["Host clicks 🔴 RECORD"] --> Signal["Signaling Server"]
+            Signal --> Zone["Zone Controller"]
+            Zone -- "Assign MCU" --> MCU_Pool["MCU POOL"]
+        end
+        
+        subgraph MCU_Pool ["MCU POOL (Cloud Resource)"]
+            direction LR
+            MCU1["MCU Instance 1<br/>(Recording)"]
+            MCU2["MCU Instance 2<br/>(Recording)"]
+            MCU3["MCU Instance 3<br/>(Recording)"]
+            MCU4["MCU Instance 4<br/>(Standby)"]
+            
+            Pool_Mgr["Pool Manager<br/>• AWS/GCP/Azure<br/>• Auto-scaling<br/>• Load balancing"]
+            
+            Pool_Mgr --> MCU1
+            Pool_Mgr --> MCU2
+            Pool_Mgr --> MCU3
+            Pool_Mgr --> MCU4
+        end
+        
+        subgraph MCU_Recording ["MCU RECORDING INSTANCE"]
+            direction TB
+            
+            Join["🔑 MCU JOINS AS CLIENT
+            • Establishes DTLS with each participant
+            • Gets KEY_A_MCU, KEY_B_MCU, KEY_C_MCU, KEY_D_MCU
+            • Appears as special 'recording participant'"]
+            
+            Receive["📥 RECEIVES STREAMS FROM SFU
+            • SFU duplicates all streams to MCU
+            • Encrypted with client-MCU keys"]
+            
+            Process["⚙️ PROCESSES STREAMS
+            • Decrypt → Decode → Scale → Compose → Encode
+            • Creates single composite video"]
+            
+            Store["💾 STORES RECORDING
+            • Temp NVMe during meeting
+            • Cloud storage after meeting"]
+        end
+        
+        LiveMeeting --> Trigger
+        Trigger --> MCU_Pool
+        MCU_Pool --> MCU_Recording
+        SFU -. "Duplicated streams" .-> MCU_Recording
+    end

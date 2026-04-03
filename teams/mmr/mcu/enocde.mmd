@@ -1,0 +1,23 @@
+flowchart TB
+    subgraph Encode ["STEP 6: ENCODE - Compress for Delivery"]
+        direction TB
+        
+        FinalRaw["Final Composited Frame<br/>1280x720, Raw YUV"] --> EncoderPool
+        
+        subgraph EncoderPool ["Encoder Pool - Multiple Formats"]
+            EncH264["H.264 ENCODER<br/>• Hardware accelerated<br/>• 3 Mbps target<br/>• For recording"]
+            
+            EncH265["H.265 ENCODER<br/>• Better compression<br/>• 1.5 Mbps target<br/>• For 4K devices"]
+            
+            EncVP8["VP8 ENCODER<br/>• WebRTC compatible<br/>• 2 Mbps target<br/>• For browsers"]
+            
+            EncH263["H.263 ENCODER<br/>• Legacy format<br/>• 384 Kbps target<br/>• For Person D's room"]
+        end
+        
+        EncH264 --> Out1["H.264 Stream<br/>For Recording Server"]
+        EncH265 --> Out2["H.265 Stream<br/>For Modern Devices"]
+        EncVP8 --> Out3["VP8 Stream<br/>For Web Browsers"]
+        EncH263 --> Out4["H.263 Stream<br/>For Legacy Room D"]
+        
+        Out1 --> Why1["❓ Why multiple?<br/>Different devices need different formats"]
+    end

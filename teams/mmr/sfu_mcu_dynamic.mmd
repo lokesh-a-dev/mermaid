@@ -1,0 +1,60 @@
+---
+id: 7898bbe4-6281-4e4c-a4e2-d34793a6ed47
+---
+flowchart TB
+    subgraph Participants ["PARTICIPANTS"]
+        A["Participant A<br/>(PC - Good Network)"]
+        B["Participant B<br/>(PC - Good Network)"]
+        C["Participant C<br/>(Mobile - Slow)"]
+        D["Participant D<br/>(Legacy SIP Device)"]
+    end
+
+    subgraph MMR ["MULTIMEDIA ROUTER"]
+        direction TB
+        
+        SFU["SFU CORE<br/>(ALWAYS FIRST)"]
+        
+        DynamicRouter["DYNAMIC ROUTER<br/>• Examines each stream<br/>• Checks destination device<br/>• Decides path"]
+        
+        subgraph MCU ["MCU PROCESSOR"]
+            Decode["Decode"]
+            Mix["Mix"]
+            Encode["Encode"]
+        end
+    end
+
+    subgraph Services ["SERVICES"]
+        Rec["Recording"]
+        Stream["Streaming"]
+    end
+
+    %% CRITICAL: ALL data hits SFU FIRST
+    A -- "1. Stream 720p" --> SFU
+    B -- "1. Stream 720p" --> SFU
+    C -- "1. Stream 360p" --> SFU
+    D -- "1. Stream (SIP)" --> SFU
+    
+    %% SFU does basic forwarding AND sends to router
+    SFU -- "2. Forward to others (if compatible)" --> B
+    SFU -- "2. Forward to others" --> A
+    
+    %% BUT also sends to Dynamic Router for decisions
+    SFU -- "3. Also send copy to Dynamic Router" --> DynamicRouter
+    
+    %% Dynamic Router examines and decides
+    DynamicRouter -- "4. For A: SFU direct (good)" --> A
+    DynamicRouter -- "4. For B: SFU direct" --> B
+    
+    %% Decisions for problem cases
+    DynamicRouter -- "5. Mobile needs lower quality → Reroute via MCU" --> MCU
+    MCU -- "6. Transcode 720p→240p" --> C
+    
+    DynamicRouter -- "7. SIP device needs conversion → Reroute via MCU" --> MCU
+    MCU -- "8. Convert WebRTC→SIP" --> D
+    
+    %% Services also get streams
+    SFU -- "9. Duplicate to Recording" --> Rec
+    MCU -- "9. Mixed stream to Recording" --> Rec
+    SFU -- "10. To Streaming" --> Stream
+    Rec --> Storage["Storage"]
+    Stream --> CDN["CDN"]

@@ -1,0 +1,8 @@
+flowchart TB
+    subgraph Decision ["SFU vs MCU - When to Use Which"]
+        A["Video Stream"] --> B{Does the destination<br/>need processing?}
+        
+        B -- "NO - Just forward" --> C["✅ USE SFU<br/>• Same device types<br/>• Good networks<br/>• Modern devices"]
+        
+        B -- "YES - Needs processing" --> D["🔴 USE MCU<br/>• Mobile (slow network)<br/>• Legacy SIP devices<br/>• Recording (fixed layout)<br/>• Streaming (webinar)<br/>• Different codecs needed"]
+    end

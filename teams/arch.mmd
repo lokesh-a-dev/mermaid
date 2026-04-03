@@ -1,0 +1,257 @@
+flowchart TB
+    %% ==================== CLIENT LAYER ====================
+    subgraph Clients[CLIENT DEVICES]
+        direction TB
+        
+        subgraph Desktop[Desktop Clients]
+            D1[Windows App<br/>C++/C#]
+            D2[macOS App<br/>Swift]
+            D3[Web Client<br/>WebRTC/JavaScript]
+        end
+        
+        subgraph Mobile[Mobile Clients]
+            M1[iOS App<br/>Swift/Objective-C]
+            M2[Android App<br/>Kotlin/Java]
+        end
+        
+        subgraph Devices[Hardware Devices]
+            H1[Teams Rooms<br/>Windows/Android]
+            H2[IP Phones<br/>SIP Protocol]
+            H3[Surface Hub<br/>Collaboration Device]
+        end
+        
+        subgraph ClientTech[Client Technologies]
+            T1[WebRTC Stack<br/>libWebRTC]
+            T2[Media Codecs<br/>SILK/G.722/H.264]
+            T3[ICE/STUN/TURN<br/>NAT Traversal]
+            T4[DTLS-SRTP<br/>Media Encryption]
+        end
+    end
+
+    %% ==================== SIGNALING & CONTROL PLANE ====================
+    subgraph Control[CONTROL PLANE - SIGNALING]
+        direction TB
+        
+        subgraph Gateway[Signaling Gateways]
+            SG1[Teams Gateway<br/>Front-end Servers]
+            SG2[WebSocket Service<br/>Real-time Signaling]
+            SG3[SIP Gateway<br/>Session Initiation]
+        end
+        
+        subgraph Auth[Authentication & Identity]
+            A1[Azure Active Directory<br/>Identity Management]
+            A2[OAuth 2.0 / OpenID Connect]
+            A3[Conditional Access<br/>MFA/Compliance]
+            A4[Teams License Service<br/>SKU Validation]
+        end
+        
+        subgraph Meeting[Meeting Orchestration]
+            MO1[Meeting Service<br/>Create/Join/End]
+            MO2[Participant Registry<br/>Who's in the call]
+            MO3[Role Manager<br/>Presenter/Attendee]
+            MO4[Chat & Presence<br/>Redis Pub/Sub]
+        end
+        
+        subgraph Bot[Bot & App Framework]
+            B1[Graph API<br/>Programmatic Control]
+            B2[Real-time Media Bot<br/>Custom Applications]
+            B3[Recording Bot<br/>Policy-based Recording]
+        end
+    end
+
+    %% ==================== MEDIA PROCESSING CORE ====================
+    subgraph Media[MEDIA PROCESSING & ROUTING]
+        direction TB
+        
+        subgraph Transport[Media Transport Layer]
+            MT1[TURN Relay Servers<br/>Packet Forwarding]
+            MT2[Media Processors<br/>Regional Deployment]
+            MT3[Adaptive Bitrate<br/>Network Adaptation]
+        end
+        
+        subgraph SFU[SFU - Selective Forwarding Unit]
+            direction TB
+            SFU_Core[Teams Media Processor<br/>Core Routing Engine]
+            
+            subgraph SFU_Features[SFU Capabilities]
+                SF1[Stream Forwarding<br/>Peer-to-Server-to-Peer]
+                SF2[Simulcast Handling<br/>Multiple Quality Layers]
+                SF3[Bandwidth Estimation<br/>GCC Algorithm]
+                SF4[Active Speaker Detection<br/>Dominant Speaker]
+                SF5[Video Subscription<br/>Selective Streams]
+            end
+        end
+        
+        subgraph MCU[MCU - Multipoint Control Unit Functions]
+            direction TB
+            
+            subgraph MCU_Mixing[Mixing Capabilities]
+                MC1[Video Compositor<br/>Gallery View/Together Mode]
+                MC2[Audio Mixer<br/>Multi-party Mixing]
+                MC3[Transcoding Engine<br/>Codec Conversion]
+                MC4[Layout Manager<br/>Dynamic Layouts]
+            end
+            
+            subgraph MCU_Features[MCU Features]
+                MF1[Together Mode<br/>AI Segmentation]
+                MF2[Large Gallery<br/>7x7 or 9x9 Views]
+                MF3[Content Rendering<br/>PowerPoint Live]
+                MF4[Custom Backgrounds<br/>Blur/Replace]
+            end
+        end
+        
+        subgraph Recording[Recording & Compliance]
+            R1[Policy Recording Bot<br/>Compliance Recording]
+            R2[Cloud Recording Service<br/>User-initiated]
+            R3[Transcription Service<br/>Speech-to-Text]
+            R4[Copilot Integration<br/>AI Meeting Summary]
+        end
+    end
+
+    %% ==================== LIVE EVENTS & STREAMING ====================
+    subgraph Live[LIVE EVENTS & BROADCASTING]
+        direction TB
+        
+        subgraph Production[Production Methods]
+            P1[Teams Production<br/>Internal Studio]
+            P2[External Encoder<br/>RTMP/RTMPS Input]
+            P3[Encoder Types<br/>vMix/Wirecast/FFmpeg]
+        end
+        
+        subgraph Encoding[Encoder Configuration]
+            E1[Video: H.264<br/>1080p/720p]
+            E2[Audio: AAC-LC<br/>192 kbps / 48 kHz]
+            E3[Bitrate: 5-10 Mbps<br/>CBR/VBR]
+            E4[Frame Rate: 30 fps<br/>Keyframe: 2 sec]
+        end
+        
+        subgraph Ingest[RTMP Ingestion]
+            I1[RTMP URL + Key<br/>Unique Per Event]
+            I2[Ingest Service<br/>Azure Media Services]
+            I3[Validation & Transcoding]
+        end
+        
+        subgraph Distribution[CDN Distribution]
+            CD1[Azure CDN<br/>Global Edge Network]
+            CD2[HLS/DASH Packaging<br/>Adaptive Streaming]
+            CD3[DRM Protection<br/>PlayReady/Widevine]
+            CD4[Analytics & Telemetry]
+        end
+    end
+
+    %% ==================== TEAMS TOWN HALL ====================
+    subgraph TownHall[TEAMS TOWN HALL - NEW ARCHITECTURE]
+        direction TB
+        TH1[Interactive Participants<br/>Up to 1,000]
+        TH2[View-Only Attendees<br/>Up to 20,000]
+        TH3[Q&A Moderation<br/>Structured Interaction]
+        TH4[Live Translated Captions<br/>40+ Languages]
+        TH5[Recording & On-demand<br/>Automatic Processing]
+    end
+
+    %% ==================== TELEPHONY INTEGRATION ====================
+    subgraph Telephony[PSTN & TELEPHONY]
+        direction TB
+        
+        subgraph Numbers[Phone Numbers]
+            PN1[Service Numbers<br/>Toll/Toll-Free]
+            PN2[Caller ID Management]
+            PN3[Audio Conferencing Bridge]
+        end
+        
+        subgraph PSTN_Sub[PSTN Connectivity]
+            PC1[Microsoft Calling Plan<br/>1st Party Carrier]
+            PC2[Direct Routing<br/>3rd Party SBC]
+            PC3[Operator Connect<br/>Telco Partner]
+        end
+        
+        subgraph Features[Telephony Features]
+            TF1[Dial-in/Out<br/>Authenticated Access]
+            TF2[PIN Authentication<br/>Meeting Security]
+            TF3[Call Routing<br/>IVR/Menu]
+        end
+    end
+
+    %% ==================== DATA & ANALYTICS ====================
+    subgraph Data[DATA & ANALYTICS LAYER]
+        direction TB
+        
+        subgraph Storage[Storage Services]
+            DS1[Azure SQL<br/>Meeting Metadata]
+            DS2[Exchange Online<br/>Calendar/Invites]
+            DS3[OneDrive/SharePoint<br/>Recording Storage]
+            DS4[Azure Blob<br/>Stream Archives]
+        end
+        
+        subgraph Analytics[Analytics & Insights]
+            DA1[Teams Admin Center<br/>Usage Reports]
+            DA2[Call Quality Dashboard<br/>CQD - Telemetry]
+            DA3[Power BI Integration<br/>Custom Reporting]
+            DA4[Microsoft Graph<br/>Usage APIs]
+        end
+        
+        subgraph Compliance[Compliance & eDiscovery]
+            C1[Retention Policies<br/>Data Lifecycle]
+            C2[eDiscovery Hold<br/>Legal Hold]
+            C3[Audit Logs<br/>Admin Actions]
+            C4[Information Barriers<br/>Segmentation]
+        end
+    end
+
+    %% ==================== DATA FLOWS ====================
+    %% Client to Control Plane
+    Clients -->|1. DNS/Connection| Gateway
+    Clients -->|2. Authentication| Auth
+    Clients -->|3. Meeting Operations| Meeting
+    
+    %% Media Path Establishment
+    Meeting -->|4. ICE Negotiation| Transport
+    Meeting -->|5. Allocate Resources| SFU
+    
+    %% Media Publishing
+    Clients -->|6. Publish Media SRTP| Transport
+    Transport -->|7. Forward to SFU| SFU
+    
+    %% SFU Forwarding (Core Call)
+    SFU -->|8. Forward to Participants| Clients
+    
+    %% MCU Features (When Needed)
+    SFU -->|9. Active Speakers to MCU| MCU
+    MCU -->|10. Mixed Streams Together Mode| Clients
+    
+    %% Recording Flow
+    SFU -->|11. Streams to Recording| Recording
+    Recording -->|12. Store Recordings| Storage
+    
+    %% Live Events Flow
+    Production -->|13. Encoder Setup| Encoding
+    Encoding -->|14. RTMP Push| Ingest
+    Ingest -->|15. Process & Package| Distribution
+    Distribution -->|16. HLS/DASH Delivery| Clients
+    
+    %% Telephony Flow
+    Telephony -->|17. PSTN Calls| PSTN_Sub
+    PSTN_Sub -->|18. Bridge to Meeting| SFU
+    
+    %% Analytics Flow
+    Clients -->|19. Client Telemetry| Analytics
+    Media -->|20. Server Metrics| Analytics
+    Control -->|21. API Logs| Analytics
+    Recording -->|22. Job Status| Analytics
+
+    %% ==================== STYLING ====================
+    classDef client fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef control fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef media fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef live fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    classDef tele fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef data fill:#e0f2f1,stroke:#006064,stroke-width:2px
+    classDef town fill:#fbe9e7,stroke:#bf360c,stroke-width:2px
+    
+    class Clients,Desktop,Mobile,Devices,ClientTech client
+    class Control,Gateway,Auth,Meeting,Bot control
+    class Media,Transport,SFU,MCU,Recording media
+    class Live,Production,Encoding,Ingest,Distribution live
+    class Telephony,Numbers,PSTN_Sub,Features tele
+    class Data,Storage,Analytics,Compliance data
+    class TownHall town

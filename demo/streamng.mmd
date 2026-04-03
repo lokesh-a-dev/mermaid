@@ -1,0 +1,90 @@
+graph TB
+    %% Main Components
+    subgraph "Source Layer"
+        A[Video/Audio Source<br/>Camera, Mic, Screen] --> B[Encoder<br/>OBS, XSplit, Wirecast]
+        B --> C[RTMP/WebRTC<br/>Stream Output]
+    end
+
+    subgraph "Ingest Layer"
+        C --> D[Ingest Server<br/>RTMP Endpoint]
+        D --> E{Stream<br/>Validation}
+        E -->|Invalid| F[Error Handler]
+        E -->|Valid| G[Stream Manager]
+    end
+
+    subgraph "Processing Layer"
+        G --> H[Stream Splitter]
+        
+        H -->|Live Path| I[Transcoder<br/>Adaptive Bitrate]
+        H -->|Record Path| J[Recording Module]
+        
+        I --> K[1080p]
+        I --> L[720p]
+        I --> M[480p]
+        I --> N[360p]
+        
+        K & L & M & N --> O[Packager<br/>HLS/DASH]
+        
+        J --> P[Temp Storage<br/>Segment Writer]
+        P --> Q[Recording Buffer<br/>6s Chunks]
+    end
+
+    subgraph "Recording Features"
+        Q --> R{Concurrent<br/>Recording}
+        R -->|Live| S[Live Recording<br/>Low Latency]
+        R -->|Archive| T[Archive Recording<br/>High Quality]
+        
+        S --> U[(Temp Recording<br/>Storage)]
+        T --> V[(Archive Storage)]
+        
+        U --> W[Post-Processor]
+        V --> W
+        
+        W --> X[Transcode for VOD]
+        W --> Y[Generate Thumbnails]
+        W --> Z[Add Metadata]
+        
+        X & Y & Z --> AA[(Permanent<br/>Cloud Storage)]
+    end
+
+    subgraph "Delivery Layer"
+        O --> AB[CDN<br/>Edge Servers]
+        AB --> AC[North America<br/>Edge]
+        AB --> AD[Europe<br/>Edge]
+        AB --> AE[Asia<br/>Edge]
+        AB --> AF[Other Regions<br/>Edge]
+        
+        AC & AD & AE & AF --> AG[Player<br/>Client Device]
+    end
+
+    subgraph "Post-Processing"vs
+        AA --> AH[VOD Library]
+        AA --> AI[Thumbnail Gallery]
+        AA --> AJ[Search Index]
+        AA --> AK[Analytics<br/>Processing]
+        
+        AH --> AL[Video-on-Demand<br/>Playback]
+    end
+
+    subgraph "Management Layer"
+        AM[Stream Control] --> AN[Start/Stop<br/>Stream]
+        AM --> AO[Recording<br/>Controls]
+        AO --> AP[Pause/Resume<br/>Recording]
+        AO --> AQ[Chapter Markers]
+        AO --> AR[Recording<br/>Schedule]
+    end
+
+    %% Styling
+    classDef source fill:#e1f5fe,stroke:#01579b,stroke-width:2px
+    classDef ingest fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef process fill:#e8f5e8,stroke:#1b5e20,stroke-width:2px
+    classDef record fill:#f3e5f5,stroke:#4a148c,stroke-width:2px
+    classDef delivery fill:#fff9c4,stroke:#f57f17,stroke-width:2px
+    classDef storage fill:#ffebee,stroke:#b71c1c,stroke-width:2px
+    
+    class A,B source
+    class C,D,E,F,G ingest
+    class H,I,K,L,M,N,O process
+    class J,P,Q,R,S,T record
+    class AB,AC,AD,AE,AF,AG delivery
+    class U,V,AA,AH,AI,AJ,AK storage

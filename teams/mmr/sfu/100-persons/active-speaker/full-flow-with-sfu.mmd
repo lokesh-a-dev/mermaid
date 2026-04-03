@@ -1,0 +1,176 @@
+flowchart TB
+    subgraph SFU_Full ["COMPLETE SFU ARCHITECTURE WITH VAD"]
+        direction TB
+        
+        subgraph Layer1 ["LAYER 1: INGRESS - Packet Reception"]
+            Ingress["INGRESS
+            • Receives all RTP packets
+            • UDP ports 10000-50000
+            • RSS spreads across CPU cores"]
+        end
+        
+        subgraph Layer2 ["LAYER 2: DEMULTIPLEXER - Stream Separation"]
+            Demux["DEMULTIPLEXER
+            • Extracts SSRC from each packet
+            • Maps SSRC → Room ID
+            • Routes to correct room"]
+        end
+        
+        subgraph Layer3 ["LAYER 3: PER-ROOM VIRTUAL SFU"]
+            direction TB
+            
+            subgraph RoomA ["ROOM A - Virtual SFU Instance"]
+                
+                subgraph A_Ingress ["Room-Level Ingress"]
+                    A_RoomDemux["Room Demux
+                    SSRC → Stream ID"]
+                end
+                
+                subgraph A_Jitter ["Jitter Buffer Array"]
+                    A_JB1["Jitter Buffer - Video Streams"]
+                    A_JB2["Jitter Buffer - Audio Streams ⭐"]
+                    Note_Audio["AUDIO STREAMS have special handling"]
+                end
+                
+                subgraph A_Parser ["Packet Parser"]
+                    A_VideoParse["Video Packet Parser
+                    • Extract layer info (S,T)
+                    • For SVC/Simulcast"]
+                    
+                    A_AudioParse["AUDIO PACKET PARSER ⭐
+                    • Extract RTP Audio Level Extension
+                    • Get 7-bit level value (0-127)
+                    • Get V flag (if present)"]
+                end
+                
+                subgraph A_VAD ["🎤 ACTIVE SPEAKER DETECTOR ⭐
+                VOLFIN-COHEN ALGORITHM IMPLEMENTATION"]
+                    
+                    A_LevelQueue["AUDIO LEVEL QUEUE MANAGER
+                    • Per-participant circular buffers
+                    • Stores last 5-10 seconds of levels
+                    • Handles out-of-order packets"]
+                    
+                    A_MultiRes["MULTI-RESOLUTION ANALYZER
+                    • Groups into 3 time windows:
+                      - Immediate (10-30ms)
+                      - Medium (200-500ms)
+                      - Long (2-5 seconds)"]
+                    
+                    A_Threshold["DYNAMIC THRESHOLD CALCULATOR
+                    • Adaptive noise floor estimation
+                    • Per-participant baseline levels"]
+                    
+                    A_Activity["ACTIVITY SCORE COMPUTATION
+                    • Count active subunits per window
+                    • Log-likelihood ratio calculation
+                    • P(speech|active) / P(silence|active)"]
+                    
+                    A_Decision["SPEAKER DECISION ENGINE
+                    • If all 3 windows exceed thresholds → SPEECH
+                    • Maintains last 5 seconds of speech history
+                    • Tracks who spoke when"]
+                end
+                
+                subgraph A_Tables ["Room Tables"]
+                    A_StreamMap["STREAM MAP
+                    SSRC → Publisher Info"]
+                    
+                    A_SubMatrix["SUBSCRIBER MATRIX
+                    100×100 bit matrix"]
+                    
+                    A_ClientMap["CLIENT MAP
+                    Client ID → IP/Port/Bandwidth"]
+                    
+                    A_LayerMap["LAYER MAP
+                    Quality per publisher-subscriber"]
+                    
+                    A_SpeakerTable["🎤 SPEAKER PRIORITY TABLE ⭐
+                    UPDATED BY VAD:
+                    • Current speaker ID
+                    • Recent speakers list (5 second window)
+                    • Speech confidence scores
+                    • Last speech timestamps"]
+                end
+                
+                subgraph A_BWE ["Bandwidth Estimator"]
+                    A_BWE_Table["BWE TABLE
+                    Per-client bandwidth estimates"]
+                end
+                
+                subgraph A_Router ["Packet Router"]
+                    A_RouterCore["ROUTER ENGINE
+                    • Gets subscriber mask
+                    • Checks quality targets
+                    • MAKES FORWARDING DECISIONS
+                    
+                    USES SPEAKER TABLE TO:
+                    - Give HIGH priority to current speaker
+                    - Give MEDIUM to recent speakers
+                    - Give LOW to inactive"]
+                end
+                
+                subgraph A_Simulcast ["Simulcast Controller"]
+                    A_SimLogic["Stream selection based on quality"]
+                end
+                
+                subgraph A_SVC ["SVC Controller"]
+                    A_SVCLogic["Layer-aware filtering"]
+                end
+                
+                subgraph A_RTCP ["RTCP Handler"]
+                    A_RTCP_In["Incoming RTCP
+                    • Receiver Reports
+                    • PLI, NACK"]
+                end
+                
+                subgraph A_Egress ["Egress Queues"]
+                    A_EQ1["Per-subscriber output queues"]
+                    A_RateLimiter["Rate limiters"]
+                end
+                
+                subgraph A_Header ["Header Rewriter"]
+                    A_HR["Sequence/timestamp rewriting"]
+                end
+                
+                subgraph A_Monitor ["Monitor"]
+                    A_Stats["Statistics collection"]
+                end
+                
+                %% Audio-specific connections
+                A_Ingress --> A_Jitter
+                A_Jitter --> A_Parser
+                A_Parser --> A_AudioParse
+                A_AudioParse --> A_VAD
+                
+                %% VAD internal flow
+                A_VAD --> A_LevelQueue
+                A_LevelQueue --> A_MultiRes
+                A_MultiRes --> A_Threshold
+                A_Threshold --> A_Activity
+                A_Activity --> A_Decision
+                
+                %% VAD updates tables
+                A_Decision --> A_SpeakerTable
+                A_SpeakerTable --> A_Router
+                
+                %% Other connections
+                A_Parser --> A_VideoParse
+                A_VideoParse --> A_Router
+                A_Tables --> A_Router
+                A_BWE --> A_Router
+                A_Router --> A_Simulcast
+                A_Router --> A_SVC
+                A_RTCP --> A_BWE
+                A_Router --> A_Egress
+                A_Egress --> A_Header
+                A_Monitor <--> A_Router
+            end
+        end
+    end
+    
+    subgraph Legend ["LEGEND"]
+        L1["⭐ COMPONENTS INVOLVED IN VOICE DETECTION"]
+        L2["🎤 ACTIVE SPEAKER DETECTOR (Volfin-Cohen)"]
+        L3["Audio Flow Path → Affected by VAD"]
+    end

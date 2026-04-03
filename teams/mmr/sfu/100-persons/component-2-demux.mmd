@@ -1,0 +1,38 @@
+flowchart TB
+    subgraph Demux_Detail ["DEMULTIPLEXER - Stream Separation"]
+        direction TB
+        
+        Packet["Raw packet from ring buffer
+        Contains: IP header, UDP header, RTP header"]
+        
+        ParseRTP["PARSE RTP HEADER
+        Extract:
+        • SSRC (32 bits) - who sent this
+        • Sequence number
+        • Timestamp
+        • Payload type"]
+        
+        SSRC_Value["SSRC = 0x0137ABCD"]
+        
+        ExtractHighByte["EXTRACT HIGH BYTE
+        0x01 = Room ID"]
+        
+        RoomLookup["ROOM LOOKUP TABLE
+        Indexed by high byte:
+        0x00 → Invalid
+        0x01 → Pointer to Room A
+        0x02 → Pointer to Room B
+        0x03 → Pointer to Room C
+        ..."]
+        
+        RoomPtr["Got pointer to Room A"]
+        
+        RouteToRoom["ROUTE PACKET TO ROOM A
+        Put in Room A's incoming queue"]
+        
+        Packet --> ParseRTP --> SSRC_Value
+        SSRC_Value --> ExtractHighByte --> RoomLookup --> RoomPtr --> RouteToRoom
+        
+        Note["TIME: < 50 nanoseconds
+        Just a few CPU instructions"]
+    end

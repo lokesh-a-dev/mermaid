@@ -1,0 +1,24 @@
+flowchart TB
+    subgraph CollisionPrevention ["ROOM ID COLLISION PREVENTION"]
+        direction TB
+        
+        subgraph Methods ["Methods to Ensure Uniqueness"]
+            M1["1. UUID/GUID Generation<br/>128-bit random → 2^128 possibilities"]
+            M2["2. Database Unique Constraint<br/>'room_id' is PRIMARY KEY"]
+            M3["3. Check Before Create<br/>'SELECT EXISTS WHERE room_id = ?'"]
+            M4["4. Timestamp + Random<br/>'room_20240412_abc123'"]
+        end
+        
+        subgraph Example ["UUID Example"]
+            UUID["Version 4 UUID:<br/>123e4567-e89b-12d3-a456-426614174000"]
+            Note["Probability of collision:<br/>1 in 2^128 ≈ 1 in 340 undecillion"]
+        end
+        
+        subgraph Database ["Database Prevention"]
+            DB["CREATE TABLE rooms (
+                room_id VARCHAR(64) PRIMARY KEY,
+                created_at TIMESTAMP,
+                ...
+            );<br/><br/>INSERT INTO rooms (room_id) VALUES ('abc123');<br/>-- If 'abc123' exists, this fails!"]
+        end
+    end

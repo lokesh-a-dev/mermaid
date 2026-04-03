@@ -1,0 +1,62 @@
+sequenceDiagram
+    participant Pub as Publisher A (Room A)
+    participant Ingress as Global Ingress
+    participant Demux as Global Demux
+    participant RoomRes as Room Resolver
+    participant RoomA as Room A Pipeline
+    participant Jitter as Jitter Buffer (Room A)
+    participant Tables as Room A Tables
+    participant Router as Packet Router (Room A)
+    participant BWE as BWE (Room A)
+    participant Sim as Simulcast (Room A)
+    participant RTCP as RTCP Handler (Room A)
+    participant Queue as Egress Queue B
+    participant Sub as Subscriber B (Room A)
+
+    Note over Pub,Sub: STEP 1: PACKET ARRIVES AT SFU
+    
+    Pub->>Ingress: 1. Send RTP packet (SSRC=0x010001, Seq=1234)
+    
+    Ingress->>Demux: 2. Raw UDP packet
+    Demux->>Demux: 3. Parse RTP header, extract SSRC=0x010001
+    
+    Demux->>RoomRes: 4. SSRC=0x010001 → Which room?
+    
+    RoomRes->>RoomRes: 5. Extract high byte: 0x01 → Room A
+    RoomRes-->>RoomA: 6. Route packet to Room A pipeline
+    
+    Note over RoomA: STEP 2: ROOM-SPECIFIC PROCESSING
+    
+    RoomA->>Jitter: 7. Push to Room A's jitter buffer
+    
+    Jitter->>Jitter: 8. Check sequence: 1234 (in order)
+    Jitter->>Jitter: 9. Check for gaps: none
+    Jitter->>Router: 10. Release ordered packet
+    
+    Router->>Tables: 11. Query: Who wants stream 0x010001?
+    Tables-->>Router: 12. Subscribers: [B, C, D]
+    
+    Router->>BWE: 13. Get bandwidth for each subscriber
+    
+    BWE-->>Router: 14. B: 850 Kbps, C: 2.2 Mbps, D: 300 Kbps
+    
+    Router->>Sim: 15. What quality for each?
+    Sim-->>Router: 16. B: MEDIUM, C: HIGH, D: LOW
+    
+    Router->>Tables: 17. Look up client connections
+    Tables-->>Router: 18. B: 203.0.113.25:3479, etc.
+    
+    Router->>RTCP: 19. Check if any RTCP needed
+    RTCP-->>Router: 20. No pending requests
+    
+    Router->>Router: 21. Rewrite headers for each subscriber
+        Note right of Router: For B: Seq=5678 (B's sequence space)
+    
+    Router->>Queue: 22. Push copy to B's egress queue
+    
+    Queue->>Queue: 23. Rate-limited scheduling
+    Queue->>Sub: 24. Send to B
+    
+    Note over Pub,Sub: THIS ALL HAPPENS IN <1ms
+    
+    Note over RoomA: STEP 3: SIMULTANEOUSLY - Same packet also sent to C and D

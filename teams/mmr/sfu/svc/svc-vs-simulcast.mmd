@@ -1,0 +1,60 @@
+flowchart TB
+    subgraph SimulcastArrival ["SIMULCAST - Multiple Separate Streams"]
+        direction TB
+        
+        Pub["Publisher"] --> Encode["Encoder creates 3 INDEPENDENT streams"]
+        
+        Encode --> Stream1["📦 STREAM A-HIGH
+        • SSRC: 1001
+        • 720p @ 1.5 Mbps
+        • Independent H.264 stream"]
+        
+        Encode --> Stream2["📦 STREAM A-MEDIUM
+        • SSRC: 1002
+        • 480p @ 500 Kbps
+        • Independent H.264 stream"]
+        
+        Encode --> Stream3["📦 STREAM A-LOW
+        • SSRC: 1003
+        • 360p @ 150 Kbps
+        • Independent H.264 stream"]
+        
+        Stream1 --> SFU["SFU receives 3 SEPARATE RTP streams"]
+        Stream2 --> SFU
+        Stream3 --> SFU
+        
+        Note["SFU sees 3 different SSRCs
+        Each is a complete independent stream"]
+    end
+    
+    subgraph SVCArrival ["SVC - Single Stream with Layers"]
+        direction TB
+        
+        Pub2["Publisher"] --> SVCEnc["Encoder creates ONE layered stream"]
+        
+        SVCEnc --> SingleStream["📦 ONE RTP STREAM
+        • SSRC: 2001 (SAME for all packets)
+        • Contains ALL layers interleaved
+        • VP9/AV1 codec with layer headers"]
+        
+        SingleStream --> PacketFlow["Packet sequence over time:"]
+        
+        PacketFlow --> Packets["
+        Time ──────────────────────────────────────────────►
+        
+        Packet 1: [S2T2] SSRC=2001, Seq=1000  ← HIGH layer
+        Packet 2: [S2T1] SSRC=2001, Seq=1001  ← HIGH temporal
+        Packet 3: [S1T2] SSRC=2001, Seq=1002  ← MEDIUM layer
+        Packet 4: [S1T1] SSRC=2001, Seq=1003  ← MEDIUM temporal
+        Packet 5: [S0T2] SSRC=2001, Seq=1004  ← LOW layer
+        Packet 6: [S0T1] SSRC=2001, Seq=1005  ← LOW temporal
+        Packet 7: [S0T0] SSRC=2001, Seq=1006  ← BASE layer
+        "]
+        
+        Packets --> SFU2["SFU receives ONE RTP stream
+        All packets have SAME SSRC
+        SFU must look INSIDE each packet to know layer"]
+        
+        Note2["SFU sees ONE SSRC
+        Must parse packet headers to identify layers"]
+    end

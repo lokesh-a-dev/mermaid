@@ -1,0 +1,26 @@
+flowchart LR
+    subgraph MCU_Services ["MCU SERVICES"]
+        direction TB
+        
+        S1["📼 RECORDING SERVICE
+        • Creates MP4 files
+        • Fixed layouts
+        • Cloud storage"]
+        
+        S2["🔄 TRANSCODING SERVICE
+        • Quality adaptation
+        • Mobile optimization
+        • Codec conversion"]
+        
+        S3["📺 STREAMING SERVICE
+        • HLS/DASH packaging
+        • CDN distribution
+        • 10,000+ viewers"]
+        
+        S4["📞 SIP GATEWAY
+        • Legacy integration
+        • Protocol conversion
+        • H.323/SIP support"]
+    end
+    
+    S1 --> S2 --> S3 --> S4

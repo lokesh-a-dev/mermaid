@@ -1,0 +1,67 @@
+flowchart TB
+    subgraph Physical_SFU ["PHYSICAL SFU SERVER - 203.0.113.37"]
+        
+        subgraph Global ["GLOBAL LAYER (Shared)"]
+            Ingress["GLOBAL INGRESS
+            UDP Port 3478
+            Receives ALL packets from ALL rooms"]
+            
+            LookupTable["GLOBAL LOOKUP TABLE
+            Maps (IP:Port) → Session → Room"]
+        end
+        
+        subgraph Virtual_Rooms ["VIRTUAL SFU INSTANCES (8 Active Rooms)"]
+            
+            subgraph Room1 ["VIRTUAL SFU #1 - Room 'abc-123-xyz'"]
+                R1_Parts["Participants: user_456, user_789"]
+                R1_Streams["Streams: 1001,1002,1003,1004"]
+                R1_Matrix["Subscriber Matrix: 1001→[user_789]"]
+                R1_Jitter["Jitter Buffers: 4 buffers"]
+                R1_Router["Packet Router (Room 1)"]
+                R1_Egress["Egress Queues: 2 queues"]
+            end
+            
+            subgraph Room2 ["VIRTUAL SFU #2 - Room 'def-456-uvw'"]
+                R2_Parts["Participants: user_101, user_102, user_103"]
+                R2_Streams["Streams: 2001,2002,2003,2004,2005,2006"]
+                R2_Matrix["Subscriber Matrix: 2001→[user_102,user_103]"]
+                R2_Jitter["Jitter Buffers: 6 buffers"]
+                R2_Router["Packet Router (Room 2)"]
+                R2_Egress["Egress Queues: 3 queues"]
+            end
+            
+            subgraph Room3 ["VIRTUAL SFU #3 - Room 'ghi-789-jkl'"]
+                R3_Parts["Participants: user_201, user_202"]
+                R3_Streams["Streams: 3001,3002,3003,3004"]
+                R3_Matrix["Subscriber Matrix: 3001→[user_202]"]
+                R3_Jitter["Jitter Buffers: 4 buffers"]
+                R3_Router["Packet Router (Room 3)"]
+                R3_Egress["Egress Queues: 2 queues"]
+            end
+            
+            Room4["... 5 more virtual SFUs (Rooms 4-8) ..."]
+        end
+    end
+    
+    subgraph Clients ["CLIENTS FROM ALL ROOMS"]
+        C1["Client A (Room1)
+        IP: 203.0.113.10:3478"]
+        
+        C2["Client B (Room1)
+        IP: 203.0.113.25:3479"]
+        
+        C3["Client X (Room2)
+        IP: 198.51.100.42:3480"]
+        
+        C4["Client Y (Room2)
+        IP: 198.51.100.43:3481"]
+        
+        C5["Client P (Room3)
+        IP: 192.168.1.100:3482"]
+    end
+    
+    Clients --> Ingress
+    Ingress --> LookupTable
+    LookupTable -- "Room1 packets" --> Room1
+    LookupTable -- "Room2 packets" --> Room2
+    LookupTable -- "Room3 packets" --> Room3

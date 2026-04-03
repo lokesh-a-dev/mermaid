@@ -1,0 +1,29 @@
+flowchart TB
+    subgraph PacketFlow ["WHAT HAPPENS TO EVERY SINGLE PACKET"]
+        direction TB
+        
+        subgraph BeforeRecord ["BEFORE RECORD (Normal Operation)"]
+            Ingress["Packet arrives from A"] --> Lookup["Look up subscribers"]
+            Lookup --> Copy1["Copy for B"]
+            Lookup --> Copy2["Copy for C"]
+            Lookup --> Copy3["Copy for D"]
+            Copy1 --> Send1["Send to B"]
+            Copy2 --> Send2["Send to C"]
+            Copy3 --> Send3["Send to D"]
+        end
+        
+        subgraph AfterRecord ["AFTER RECORD STARTS"]
+            Ingress2["Same packet from A"] --> Lookup2["Look up subscribers"]
+            Lookup2 --> Copy1_2["Copy for B"]
+            Lookup2 --> Copy2_2["Copy for C"]
+            Lookup2 --> Copy3_2["Copy for D"]
+            Lookup2 --> CopyRec["📸 EXTRA COPY FOR RECORDING"]
+            
+            Copy1_2 --> Send1_2["To B"]
+            Copy2_2 --> Send2_2["To C"]
+            Copy3_2 --> Send3_2["To D"]
+            CopyRec --> RecDest["To Recording Service"]
+        end
+        
+        Note["KEY INSIGHT: SFU now makes 4 copies instead of 3<br/>Live meeting gets 3 copies, Recording gets 1 copy"]
+    end

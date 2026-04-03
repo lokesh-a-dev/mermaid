@@ -1,0 +1,104 @@
+flowchart TB
+    subgraph CompleteFlow ["RECORDING MCU - COMPLETE FLOW"]
+        
+        subgraph Phase1 ["PHASE 1: RECORDING INITIATION"]
+            Step1["1. Host clicks 'Record' in Zoom/Teams/Meet"]
+            Step2["2. Signaling Server receives request"]
+            Step3["3. Zone Controller selects MCU from pool
+            • Checks load across MCU instances
+            • Finds least-loaded MCU in same region
+            • Reserves capacity"]
+            Step4["4. MCU instance is allocated
+            • Cloud auto-scaling group
+            • GPU instance with T4/A10
+            • 16GB RAM, 100GB SSD"]
+            Step5["5. MCU joins meeting as special client
+            • Establishes DTLS with each participant
+            • Gets unique keys: KEY_A_MCU, KEY_B_MCU, etc."]
+        end
+        
+        subgraph Phase2 ["PHASE 2: DURING MEETING - CONTINUOUS"]
+            Step6["6. SFU duplicates all streams to MCU
+            • Same as sending to any participant
+            • Encrypted with client-MCU keys"]
+            
+            Step7["7. MCU receives 4 encrypted streams
+            • 36,000 packets/sec (for 4 people)
+            • Each encrypted with different key"]
+            
+            Step8["8. Decrypt each stream in parallel
+            • KEY_A_MCU → Decrypt A
+            • KEY_B_MCU → Decrypt B
+            • KEY_C_MCU → Decrypt C
+            • KEY_D_MCU → Decrypt D"]
+            
+            Step9["9. Decode all streams (GPU parallel)
+            • A: H.264 1080p → Raw YUV
+            • B: H.264 720p → Raw YUV
+            • C: VP8 480p → Raw YUV
+            • D: H.264 360p → Raw YUV"]
+            
+            Step10["10. Scale all to uniform size
+            • All streams → 640x360
+            • GPU-accelerated scaling"]
+            
+            Step11["11. Compose into 2x2 grid
+            • Canvas: 1280x720
+            • Place A(0,0), B(640,0), C(0,360), D(640,360)
+            • Add 2px borders"]
+            
+            Step12["12. Add overlays
+            • Name labels: 'Alice', 'Bob', 'Carol', 'Dave'
+            • REC indicator in corner
+            • Timestamp"]
+            
+            Step13["13. Mix audio
+            • Sum all 4 audio streams
+            • Normalize to -3dB
+            • No echo (recording only)"]
+            
+            Step14["14. Encode composite stream
+            • H.264 1280x720 @ 3 Mbps
+            • AAC audio @ 128 Kbps
+            • Hardware accelerated"]
+            
+            Step15["15. Mux into MP4
+            • Fragmented MP4 format
+            • Append each frame
+            • Update duration"]
+            
+            Step16["16. Write to temp storage
+            • NVMe SSD array
+            • File: meeting_123_partial.mp4
+            • Growing during meeting (1.35 GB/hour)"]
+        end
+        
+        subgraph Phase3 ["PHASE 3: MEETING ENDS"]
+            Step17["17. Last participant leaves"]
+            Step18["18. SFU stops sending streams to MCU"]
+            Step19["19. MCU finalizes MP4
+            • Write moov atom with duration
+            • Close file handle"]
+            Step20["20. Transfer to cloud storage
+            • AWS S3 / Azure Blob / Google Cloud
+            • 30-day hot storage
+            • Then move to cold/archive"]
+            Step21["21. Generate shareable link
+            • Signed URL with expiry
+            • Email to participants"]
+            Step22["22. Release MCU instance
+            • Return to pool
+            • Available for next recording"]
+        end
+        
+        Phase1 --> Phase2 --> Phase3
+        
+        subgraph Timing ["TIMELINE"]
+            T1["T=0s: Host clicks Record"]
+            T2["T=250ms: MCU joins, keys established"]
+            T3["T=1s: First frame recorded"]
+            T4["T=1hr: Meeting ends"]
+            T5["T=1hr 2min: File in cloud"]
+            T6["T=1hr 5min: Email sent"]
+        end
+    end

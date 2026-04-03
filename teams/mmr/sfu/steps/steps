@@ -1,0 +1,13 @@
+Why header rewriting is necessary :
+
+Field	-   Why It Must Change
+Sequence Number	-  Each client has its own sequence space. Gaps would indicate packet loss.
+Timestamp  -  May need adjustment for clock drift
+Header Extensions - Each client negotiates different extensions
+SSRC - May need to be unique per client
+
+Without rewriting :
+
+    Client sees sequence number gaps → thinks packets lost → requests NACK
+
+    Causes unnecessary retransmissions

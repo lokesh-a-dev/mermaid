@@ -1,0 +1,70 @@
+sequenceDiagram
+    participant Client as User Device
+    participant LB as Load Balancer
+    participant Signal as Signaling Server
+    participant Zone as Zone Controller
+    participant DB as Zone Database
+    participant SFU as Selected SFU
+
+    Note over Client,SFU: **PHASE 1: INITIAL CONNECTION**
+    
+    Client->>LB: 1. HTTPS Request: "Join meeting abc123"
+    LB->>Signal: 2. Forward to least-loaded signaling server
+    
+    Signal->>Client: 3. WebSocket Upgrade Response
+    Client->>Signal: 4. WebSocket Connection Established
+    
+    Note over Client,Signal: **PHASE 2: AUTHENTICATION**
+    
+    Signal->>Client: 5. Send Challenge (random 256-bit)
+    Client->>Signal: 6. Send Signed Challenge + JWT Token
+    
+    Signal->>Signal: 7. Verify Signature & Validate JWT
+    Signal-->>Client: 8. Authentication Success
+    
+    Note over Signal,Zone: **PHASE 3: SERVER ASSIGNMENT**
+    
+    Signal->>Zone: 9. Request Server Assignment
+    Note right of Signal: user_ip=86.123.45.67, room=abc123
+    
+    Zone->>DB: 10. Query Available Servers
+    DB-->>Zone: 11. Return [SFU1, SFU2, SFU3, ...]
+    
+    Zone->>Zone: 12. Calculate Geo: IP → London, UK
+    
+    Zone->>SFU1: 13. Check Load (US East)
+    SFU1-->>Zone: 14. Load: 85%
+    
+    Zone->>SFU2: 15. Check Load (Europe)
+    SFU2-->>Zone: 16. Load: 42%
+    
+    Zone->>SFU3: 17. Check Load (Asia)
+    SFU3-->>Zone: 18. Load: 60%
+    
+    Note over Zone: 19. Score Calculation:<br/>SFU2 (Europe): Proximity 40 + Load 25 = 65<br/>SFU1 (US): Proximity 10 + Load 5 = 15<br/>SFU3 (Asia): Proximity 5 + Load 15 = 20
+    
+    Zone-->>Signal: 20. Return SFU2 Details (IP, port, token)
+    
+    Note over Signal,Client: **PHASE 4: CONNECTION HANDOFF**
+    
+    Signal-->>Client: 21. Send Connection Details
+    Note right of Client: SFU IP: 203.0.113.45, Port: 3478, Token: "xyz789"
+    
+    Client->>SFU: 22. Establish Media Connection (using token)
+    SFU-->>Client: 23. Media Connection Ready
+    
+    Note over Client,SFU: **PHASE 5: NORMAL OPERATION**
+    
+    loop Throughout Call
+        Client->>Signal: 24. Heartbeat / Status Updates
+        Signal->>Client: 25. Room State Changes (new joiners, etc.)
+        Client->>SFU: 26. Media Streams (video/audio)
+        SFU->>Client: 27. Forwarded Streams from Others
+    end
+    
+    Note over Client,Signal: **PHASE 6: DISCONNECTION**
+    
+    Client->>Signal: 28. "Leave Room" Message
+    Signal->>Signal: 29. Remove from Room Registry
+    Signal-->>Others: 30. Broadcast "User Left"
+    Signal-->>Zone: 31. Optional: Release resources

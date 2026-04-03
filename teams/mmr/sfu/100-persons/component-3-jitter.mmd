@@ -1,0 +1,60 @@
+flowchart TB
+    subgraph Jitter_Detail ["JITTER BUFFER - Per-Stream Packet Organization"]
+        direction TB
+        
+        subgraph BufferStructure ["BUFFER STRUCTURE"]
+            Ring["RING BUFFER
+            Size: 512 entries (500ms @ 30fps)
+            Indexed by sequence number modulo 512"]
+            
+            Head["HEAD pointer
+            Next sequence expected"]
+            
+            Tail["TAIL pointer
+            Oldest packet in buffer"]
+            
+            Bitmap["BITMAP
+            512 bits tracking which slots filled"]
+        end
+        
+        subgraph PacketFlow ["PACKET FLOW"]
+            Arrive["Packet arrives
+            Seq=1234"]
+            
+            Index["Index = 1234 % 512 = 210"]
+            
+            Check["Check bitmap[210]
+            Is it empty?"]
+            
+            Store["Store packet at index 210
+            Set bitmap[210]=1"]
+            
+            ReleaseCheck["Check if seq == head
+            and all dependencies met"]
+            
+            Release["Release packet to router
+            Increment head"]
+        end
+        
+        subgraph MissingHandling ["MISSING PACKET HANDLING"]
+            Detect["Detect gap:
+            Expected seq=1234, got 1236"]
+            
+            Mark["Mark seq=1235 as missing
+            in bitmap"]
+            
+            Request["Request NACK for 1235"]
+            
+            Wait["Wait up to 50ms"]
+            
+            Skip["If still missing, mark as lost
+            Release later packets"]
+        end
+        
+        Arrive --> Index --> Check --> Store --> ReleaseCheck --> Release
+        ReleaseCheck --> Detect --> Mark --> Request --> Wait --> Skip
+        
+        Note["Jitter buffer smooths out network jitter
+        Typical buffer: 30-100ms
+        Larger for poor networks (200ms)"]
+    end

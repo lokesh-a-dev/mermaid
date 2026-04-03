@@ -1,0 +1,28 @@
+flowchart TB
+    subgraph Step4 ["STEP 4: Bandwidth Estimation"]
+        direction TB
+        
+        subgraph Inputs ["INPUTS to BWE"]
+            RR["Receiver Reports from B<br/>• Packet loss: 2%<br/>• Jitter: 15ms"]
+            
+            TWCC["Transport-Wide CC<br/>• Packet arrival times<br/>• Delay gradients"]
+            
+            REMB["REMB from B<br/>• Estimated bandwidth: 800 Kbps"]
+        end
+        
+        subgraph GCC ["Google Congestion Control Algorithm [citation:4]"]
+            Delay["Delay-based estimator:<br/>• Calculate delay gradient<br/>• Detect congestion early"]
+            
+            Loss["Loss-based estimator:<br/>• If loss < 2% → increase<br/>• If loss > 10% → decrease"]
+            
+            Combine["Combine both estimates<br/>Take minimum"]
+        end
+        
+        subgraph Output ["OUTPUT"]
+            Est["Estimated bandwidth: 850 Kbps"]
+            Decision["Decision: Client B can receive<br/>MEDIUM quality (500 Kbps)"]
+        end
+        
+        Inputs --> GCC
+        GCC --> Output
+    end

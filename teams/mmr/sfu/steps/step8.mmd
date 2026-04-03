@@ -1,0 +1,24 @@
+flowchart TB
+    subgraph Step8 ["STEP 8: Egress Queues [citation:8]"]
+        direction TB
+        
+        subgraph Queues ["Per-Client Output Queues"]
+            QB["Queue for B:<br/>[pkt1][pkt2][pkt3]..."]
+            QC["Queue for C:<br/>[pkt1][pkt2][pkt3]..."]
+            QD["Queue for D:<br/>[pkt1][pkt2][pkt3]..."]
+        end
+        
+        subgraph Schedulers ["Rate-Limited Schedulers"]
+            SB["Send to B<br/>Limited to 1.2 Mbps"]
+            SC["Send to C<br/>Limited to 2.5 Mbps"]
+            SD["Send to D<br/>Limited to 300 Kbps"]
+        end
+        
+        subgraph Network ["To Network"]
+            NB["UDP to B:203.0.113.25:3479"]
+            NC["UDP to C:198.51.100.42:3480"]
+            ND["UDP to D:192.168.1.100:3481"]
+        end
+        
+        Queues --> Schedulers --> Network
+    end

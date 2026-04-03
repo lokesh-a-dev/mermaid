@@ -1,0 +1,68 @@
+flowchart LR
+    subgraph Clients ["CLIENT LAYER"]
+        C1["👤 PC User<br/>Good Network"]
+        C2["👤 Mac User<br/>Good Network"]
+        C3["📱 Mobile User<br/>4G - Slow"]
+        C4["🏢 Legacy SIP<br/>Room System"]
+    end
+
+    subgraph Entry ["ENTRY LAYER"]
+        LB["⚖️ Load Balancer"]
+        Signal["📨 Signaling Server"]
+        Zone["🎮 Zone Controller"]
+    end
+
+    subgraph SFU_Core ["SFU CORE - Live Routing"]
+        SFU["🔄 SFU Instance<br/>• Packet forwarding<br/>• 100 streams in<br/>• 9,900 streams out<br/>• <50ms latency"]
+    end
+
+    subgraph DynamicRouter ["🔀 DYNAMIC ROUTER"]
+        Direction["Decides per stream:<br/>• SFU for live<br/>• MCU for processing"]
+    end
+
+    subgraph MCU_Cluster ["🎬 MCU CLUSTER - Processing Farm"]
+        direction TB
+        
+        MCU_Pool["MCU POOL MANAGER"]
+        
+        MCU1["MCU 1<br/>Recording"]
+        MCU2["MCU 2<br/>Transcoding"]
+        MCU3["MCU 3<br/>Streaming"]
+        MCU4["MCU 4<br/>SIP Gateway"]
+        
+        GPU_Pool["GPU POOL<br/>• NVIDIA T4<br/>• NVIDIA A10<br/>• AMD Instinct"]
+        
+        MCU_Pool --> MCU1
+        MCU_Pool --> MCU2
+        MCU_Pool --> MCU3
+        MCU_Pool --> MCU4
+        MCU1 --> GPU_Pool
+        MCU2 --> GPU_Pool
+        MCU3 --> GPU_Pool
+        MCU4 --> GPU_Pool
+    end
+
+    subgraph Services ["SERVICE LAYER"]
+        Rec["📼 Recording"]
+        Trans["🔄 Transcoder"]
+        Stream["📺 Streaming"]
+        SIP["📞 SIP Gateway"]
+    end
+
+    subgraph Storage ["STORAGE LAYER"]
+        Temp["💾 Temp NVMe"]
+        Cloud["☁️ Cloud Storage"]
+        CDN["🌍 CDN"]
+    end
+
+    %% Flow connections
+    Clients --> LB --> Signal --> Zone
+    Zone --> SFU_Core
+    SFU_Core --> DynamicRouter
+    
+    DynamicRouter -- "Live only" --> Clients
+    
+    DynamicRouter -- "Recording" --> MCU1 --> Rec --> Temp --> Cloud
+    DynamicRouter -- "Mobile needs 4K→480p" --> MCU2 --> Trans --> Clients
+    DynamicRouter -- "Webinar (10,000 viewers)" --> MCU3 --> Stream --> CDN
+    DynamicRouter -- "Legacy SIP device" --> MCU4 --> SIP --> C4

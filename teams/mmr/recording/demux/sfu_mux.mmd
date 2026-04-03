@@ -1,0 +1,61 @@
+flowchart TB
+    subgraph SFU_DEMUX_Example ["SFU RECORDING DEMUX IN ACTION"]
+        direction TB
+        
+        subgraph Input2 ["INPUT: Mixed packets from SFU"]
+            V1["Video: From A (SSRC=1001)"]
+            V2["Video: From B (SSRC=1002)"]
+            A1["Audio: From A (SSRC=2001)"]
+            V3["Video: From C (SSRC=1003)"]
+            V4["Video: From D (SSRC=1004)"]
+            A2["Audio: From B (SSRC=2002)"]
+            V5["Video: From A (SSRC=1001)"]
+            A3["Audio: From C (SSRC=2003)"]
+        end
+        
+        subgraph DemuxBox2 ["🔀 DEMULTIPLEXER"]
+            direction TB
+            
+            Read2["Read next packet"]
+            Read2 --> Check2["Look at SSRC field"]
+            
+            Check2 --> Decision2{Which SSRC?}
+            
+            Decision2 -- "1001 (A video)" --> Q_AV["Queue A Video"]
+            Decision2 -- "1002 (B video)" --> Q_BV["Queue B Video"]
+            Decision2 -- "1003 (C video)" --> Q_CV["Queue C Video"]
+            Decision2 -- "1004 (D video)" --> Q_DV["Queue D Video"]
+            Decision2 -- "2001 (A audio)" --> Q_AA["Queue A Audio"]
+            Decision2 -- "2002 (B audio)" --> Q_BA["Queue B Audio"]
+            Decision2 -- "2003 (C audio)" --> Q_CA["Queue C Audio"]
+            Decision2 -- "2004 (D audio)" --> Q_DA["Queue D Audio"]
+        end
+        
+        subgraph Queues2 ["SEPARATE QUEUES (8 of them)"]
+            Q1["Queue A Video<br/>[V1][V5][...]"]
+            Q2["Queue B Video<br/>[V2][...]"]
+            Q3["Queue C Video<br/>[V3][...]"]
+            Q4["Queue D Video<br/>[V4][...]"]
+            Q5["Queue A Audio<br/>[A1][...]"]
+            Q6["Queue B Audio<br/>[A2][...]"]
+            Q7["Queue C Audio<br/>[A3][...]"]
+            Q8["Queue D Audio<br/>[...]"]
+        end
+        
+        subgraph Writers ["FILE WRITERS (8 separate files)"]
+            Q1 --> W1["Write to A_video.ivf"]
+            Q2 --> W2["Write to B_video.ivf"]
+            Q3 --> W3["Write to C_video.ivf"]
+            Q4 --> W4["Write to D_video.ivf"]
+            Q5 --> W5["Write to A_audio.opus"]
+            Q6 --> W6["Write to B_audio.opus"]
+            Q7 --> W7["Write to C_audio.opus"]
+            Q8 --> W8["Write to D_audio.opus"]
+        end
+        
+        Input2 --> DemuxBox2
+        DemuxBox2 --> Queues2
+        Queues2 --> Writers
+        
+        Note2["DEMUX creates 8 separate queues for 8 files"]
+    end

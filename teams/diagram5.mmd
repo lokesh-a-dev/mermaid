@@ -1,0 +1,280 @@
+flowchart TB
+    subgraph Clients ["CLIENT DEVICES LAYER"]
+        direction TB
+        C1["① Participant A<br/>(Windows - Speaker)"]
+        C2["② Participant B<br/>(Mac - Viewer)"]
+        C3["③ Participant C<br/>(iPhone - Mobile)"]
+        C4["④ Participant D<br/>(Android - Tablet)"]
+        
+        subgraph ClientInternal ["Client Internal Components"]
+            Cap1["①A Media Capture<br/>Camera/Mic/Screen"]
+            Pre1["①B Pre-processor<br/>Noise suppression/AEC"]
+            Enc1["①C Client Encoder<br/>H.264/VP8/Simulcast"]
+            Dec1["①D Client Decoder<br/>Multi-stream decode"]
+            Ren1["①E Render Engine<br/>Grid/Speaker view"]
+        end
+    end
+
+    subgraph Signaling ["SIGNALING & CONTROL PLANE"]
+        direction TB
+        LB["⑤ Global Load Balancer<br/>Geo-DNS/DDoS protection"]
+        
+        SigCluster["⑥ Signaling Server Cluster"]
+        subgraph SigCluster [" "]
+            Sig1["⑥A Signaling Node 1<br/>WebSocket/WSS"]
+            Sig2["⑥B Signaling Node 2<br/>WebSocket/WSS"]
+            Sig3["⑥C Signaling Node 3<br/>WebSocket/WSS"]
+        end
+        
+        ZoneCtrl["⑦ Zone Controller (Global Orchestrator)"]
+        subgraph ZoneCtrl [" "]
+            Z1["⑦A Geo-router<br/>User location → nearest server"]
+            Z2["⑦B Load Monitor<br/>Server CPU/Memory tracking"]
+            Z3["⑦C Assigner<br/>Returns optimal media server IP"]
+        end
+        
+        RoomMgr["⑧ Room State Manager<br/>Participant list/Permissions"]
+        Auth["⑨ Auth Service<br/>Token validation/SSO"]
+    end
+
+    subgraph MediaServers ["MEDIA SERVER FARM"]
+        direction TB
+        
+        %% SFU CLUSTER DETAIL
+        subgraph SFU_Cluster ["⑩ SFU CLUSTER (Selective Forwarding Unit)"]
+            direction TB
+            SFU1["⑩A SFU Node 1"]
+            SFU2["⑩B SFU Node 2"]
+            SFU3["⑩C SFU Node 3"]
+            
+            subgraph SFU_Internal ["⑩D Internal SFU Components"]
+                Router["⑩D1 Packet Router<br/>Forwards without decoding"]
+                BWE["⑩D2 Bandwidth Estimator<br/>GCC algorithm"]
+                Simulcast["⑩D3 Simulcast Controller<br/>Layer selection"]
+                RTCP["⑩D4 RTCP Handler<br/>PLI/FIR/NACK"]
+                Jitter["⑩D5 Jitter Buffer<br/>Packet reordering"]
+            end
+        end
+        
+        %% MCU CLUSTER DETAIL
+        subgraph MCU_Cluster ["⑪ MCU CLUSTER (Multipoint Control Unit)"]
+            direction TB
+            
+            subgraph MCU_Ingest ["⑪A Ingest Processing"]
+                DecPool["⑪A1 Decoder Pool<br/>H.264/VP8 → Raw YUV"]
+                AudioPre["⑪A2 Audio Pre-processor<br/>Gain/VAD/Noise gate"]
+                VideoPre["⑪A3 Video Pre-processor<br/>Scale/Color/FPS"]
+            end
+            
+            subgraph MCU_Mixing ["⑪B Mixing Engine"]
+                AudioMix["⑪B1 Audio Mixer<br/>Per-participant mix<br/>Own-audio subtraction"]
+                
+                subgraph VideoComp ["⑪B2 Video Compositor"]
+                    Layout["⑪B2a Layout Engine<br/>Grid/Speaker/PIP"]
+                    Blend["⑪B2b Blending Engine<br/>Borders/Transitions"]
+                    Overlay["⑪B2c Overlay Engine<br/>Names/Icons/Controls"]
+                end
+                
+                Transcoder["⑪B3 Transcoder<br/>Resolution/Codec conversion"]
+            end
+            
+            subgraph MCU_Output ["⑪C Output Processing"]
+                EncPool["⑪C1 Encoder Pool<br/>Raw → H.264/VP8"]
+                Packetizer["⑪C2 Packetizer<br/>RTP/FEC/RTCP"]
+            end
+        end
+        
+        %% SCREEN SHARING
+        subgraph ScreenShare ["⑫ SCREEN SHARING SERVICE"]
+            SSCap["⑫A Screen Capture<br/>Window/Full screen"]
+            SSDetect["⑫B Content Detection<br/>Static/Motion/Text"]
+            SSEnc["⑫C Screen Encoder<br/>High-res H.264"]
+            SSThumb["⑫D Thumbnail Gen<br/>Preview images"]
+        end
+        
+        %% RECORDING SERVICE
+        subgraph Recording ["⑬ RECORDING SERVICE"]
+            RecCtrl["⑬A Recording Controller<br/>Start/Stop/Session"]
+            
+            subgraph RecPaths ["⑬B Recording Paths"]
+                PathRaw["⑬B1 SFU Path (Raw)<br/>Individual streams"]
+                PathMix["⑬B2 MCU Path (Mixed)<br/>Composite stream"]
+            end
+            
+            subgraph Storage ["⑬C Storage Tiers"]
+                Tier1["⑬C1 Hot Storage<br/>NVMe/SSD - Active"]
+                Tier2["⑬C2 Warm Storage<br/>Cloud/HDD - Recent"]
+                Tier3["⑬C3 Cold Storage<br/>Archive - Long-term"]
+            end
+            
+            PostProc["⑬D Post-Processor<br/>FFmpeg/Thumbnails/Metadata"]
+        end
+        
+        %% STREAMING SERVICE
+        subgraph Streaming ["⑭ LIVE STREAMING SERVICE"]
+            Ingest["⑭A RTMP Ingest"]
+            Transmux["⑭B Transmuxer<br/>HLS/DASH/CMAF"]
+            CDN["⑭C CDN Distribution<br/>Edge servers"]
+            HLS["⑭D HLS Output"]
+            DASH["⑭E DASH Output"]
+        end
+    end
+
+    subgraph Fallback ["⑮ FALLBACK INFRASTRUCTURE"]
+        TURN1["⑮A TURN Europe"]
+        TURN2["⑮B TURN US"]
+        TURN3["⑮C TURN Asia"]
+        STUN["⑮D STUN Servers"]
+        ICE["⑮E ICE Controllers"]
+    end
+
+    %% ===================================================
+    %% CONNECTION FLOWS WITH CLEAR SEQUENCE NUMBERS
+    %% ===================================================
+
+    %% PHASE 1: INITIAL CONNECTION (Steps 1-9)
+    C1 -- "1. Join meeting request" --> LB
+    C2 -- "1. Join meeting request" --> LB
+    C3 -- "1. Join meeting request" --> LB
+    C4 -- "1. Join meeting request" --> LB
+    
+    LB -- "2. Distribute to signaling" --> Sig1
+    LB -- "2. Distribute to signaling" --> Sig2
+    LB -- "2. Distribute to signaling" --> Sig3
+    
+    Sig1 -- "3. Request server assignment" --> ZoneCtrl
+    Sig2 -- "3. Request server assignment" --> ZoneCtrl
+    Sig3 -- "3. Request server assignment" --> ZoneCtrl
+    
+    ZoneCtrl -- "4. Check room state" --> RoomMgr
+    ZoneCtrl -- "5. Validate user" --> Auth
+    
+    RoomMgr -- "6. Return room info" --> ZoneCtrl
+    Auth -- "7. Return user validation" --> ZoneCtrl
+    
+    ZoneCtrl -- "8. Assign optimal media server" --> Sig1
+    Sig1 -- "9. Send connection details to client" --> C1
+    Sig2 -- "9. Send connection details" --> C2
+    Sig3 -- "9. Send connection details" --> C3
+    Sig1 -- "9. Send connection details" --> C4
+
+    %% PHASE 2: PUBLISH STREAMS (Steps 10-13)
+    C1 -- "10. Publish video stream" --> SFU1
+    C2 -- "10. Publish video stream" --> SFU2
+    C3 -- "10. Publish video stream" --> SFU3
+    C4 -- "10. Publish video stream" --> SFU1
+    
+    %% SFU Internal Processing (Steps 11-12)
+    SFU1 --> Router
+    SFU2 --> Router
+    SFU3 --> Router
+    Router -- "11. Route to BWE" --> BWE
+    Router -- "11. Route to Simulcast" --> Simulcast
+    Router -- "11. Route to RTCP" --> RTCP
+    Router -- "11. Route to Jitter" --> Jitter
+    
+    BWE -- "12. Bandwidth feedback" --> Router
+    Simulcast -- "12. Layer selection" --> Router
+    
+    %% PHASE 3: SFU FORWARDING (Step 13)
+    Router -- "13. Forward stream to C2" --> C2
+    Router -- "13. Forward stream to C3" --> C3
+    Router -- "13. Forward stream to C4" --> C4
+    Router -- "13. Forward stream to C1" --> C1
+
+    %% PHASE 4: SCREEN SHARING (Steps 14-19)
+    C1 -- "14. Start screen share" --> SSCap
+    SSCap -- "15. Raw screen frames" --> SSDetect
+    SSDetect -- "16. Content analysis" --> SSEnc
+    SSEnc -- "17. Encoded screen stream" --> SFU1
+    SSEnc -- "18. Generate thumbnails" --> SSThumb
+    SSThumb -- "19. Preview images" --> C2
+    SSThumb -- "19. Preview images" --> C3
+    SSThumb -- "19. Preview images" --> C4
+
+    %% PHASE 5: RECORDING - SPLIT PATHS (Steps 20-30)
+    SFU1 -- "20. Enable recording" --> RecCtrl
+    
+    %% Path A: SFU Raw Recording
+    SFU1 -- "21A. Duplicate raw streams" --> PathRaw
+    PathRaw -- "22A. Save individual streams" --> Tier1
+    
+    %% Path B: MCU Mixed Recording  
+    SFU1 -- "21B. Send to MCU for mixing" --> DecPool
+    DecPool -- "22B. Decoded frames" --> AudioPre
+    DecPool -- "22B. Decoded frames" --> VideoPre
+    AudioPre -- "23B. Processed audio" --> AudioMix
+    VideoPre -- "23B. Processed video" --> VideoComp
+    AudioMix -- "24B. Mixed audio" --> EncPool
+    VideoComp -- "24B. Composited video" --> EncPool
+    EncPool -- "25B. Encoded stream" --> Packetizer
+    Packetizer -- "26B. RTP packets" --> PathMix
+    PathMix -- "27B. Save mixed stream" --> Tier1
+    
+    %% Recording Processing
+    Tier1 -- "28. Post-meeting processing" --> PostProc
+    PostProc -- "29. Move to warm storage" --> Tier2
+    PostProc -- "29. Move to cold storage" --> Tier3
+
+    %% PHASE 6: MCU PROCESSING FOR SPECIAL NEEDS (Steps 30-35)
+    SFU2 -- "30. Mobile client needs transcoding" --> DecPool
+    DecPool -- "31. Decode high-res stream" --> Transcoder
+    Transcoder -- "32. Convert to lower resolution" --> EncPool
+    EncPool -- "33. Encode for mobile" --> Packetizer
+    Packetizer -- "34. Send optimized stream" --> C3
+    Packetizer -- "34. Send optimized stream" --> C4
+
+    %% PHASE 7: LIVE STREAMING (Steps 35-40)
+    SFU3 -- "35. Route to streaming service" --> Ingest
+    Ingest -- "36. Raw stream" --> Transmux
+    Transmux -- "37. Package as HLS/DASH" --> CDN
+    CDN -- "38. Distribute globally" --> HLS
+    CDN -- "38. Distribute globally" --> DASH
+    HLS -- "39. Deliver to viewers" --> External["Thousands of viewers"]
+    DASH -- "39. Deliver to viewers" --> External
+
+    %% PHASE 8: FALLBACK PATHS (Steps 40-44)
+    C3 -- "40. Direct connection fails" --> ICE
+    C4 -- "40. Direct connection fails" --> ICE
+    
+    ICE -- "41. Query STUN" --> STUN
+    STUN -- "42. Return NAT info" --> ICE
+    
+    ICE -- "43. Select TURN relay" --> TURN2
+    TURN2 -- "44. Relay media packets" --> SFU1
+    
+    ICE -- "43. Select TURN relay" --> TURN1
+    TURN1 -- "44. Relay media packets" --> SFU2
+
+    %% ===================================================
+    %% STYLING
+    %% ===================================================
+    classDef client fill:#e3f2fd,stroke:#0d47a1,stroke-width:2px
+    classDef clientInt fill:#bbdefb,stroke:#0d47a1,stroke-width:1px
+    classDef signaling fill:#fff3e0,stroke:#e65100,stroke-width:2px
+    classDef control fill:#ffcc80,stroke:#e65100,stroke-width:2px
+    classDef sfu fill:#c8e6c9,stroke:#1b5e20,stroke-width:2px
+    classDef sfuInt fill:#a5d6a7,stroke:#1b5e20,stroke-width:1px
+    classDef mcu fill:#f8bbd0,stroke:#880e4f,stroke-width:2px
+    classDef mcuInt fill:#f48fb1,stroke:#880e4f,stroke-width:1px
+    classDef screen fill:#b39ddb,stroke:#311b92,stroke-width:2px
+    classDef rec fill:#ffe0b2,stroke:#bf360c,stroke-width:2px
+    classDef storage fill:#fff9c4,stroke:#f57f17,stroke-width:2px
+    classDef stream fill:#b2ebf2,stroke:#006064,stroke-width:2px
+    classDef fallback fill:#ffcdd2,stroke:#b71c1c,stroke-width:2px
+    classDef external fill:#d7ccc8,stroke:#3e2723,stroke-width:1px
+    
+    class C1,C2,C3,C4 client
+    class Cap1,Pre1,Enc1,Dec1,Ren1 clientInt
+    class LB,Sig1,Sig2,Sig3 signaling
+    class ZoneCtrl,RoomMgr,Auth,Z1,Z2,Z3 control
+    class SFU1,SFU2,SFU3 sfu
+    class Router,BWE,Simulcast,RTCP,Jitter sfuInt
+    class DecPool,AudioPre,VideoPre,AudioMix,Transcoder,EncPool,Packetizer mcu
+    class Layout,Blend,Overlay mcuInt
+    class SSCap,SSDetect,SSEnc,SSThumb screen
+    class RecCtrl,PathRaw,PathMix,PostProc rec
+    class Tier1,Tier2,Tier3 storage
+    class Ingest,Transmux,CDN,HLS,DASH stream
+    class TURN1,TURN2,TURN3,STUN,ICE fallback
+    class External external

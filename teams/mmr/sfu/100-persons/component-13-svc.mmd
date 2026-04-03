@@ -1,0 +1,57 @@
+flowchart TB
+    subgraph SVC_Detail ["SVC CONTROLLER - Layer-Aware Processing"]
+        direction TB
+        
+        Stream["SINGLE STREAM FROM PUBLISHER:
+        SSRC=2001 with ALL layers
+        Packets: [S2T2][S2T1][S1T2][S1T1][S0T2][S0T1][S0T0]..."]
+        
+        LayerParser["LAYER PARSER
+        For each packet, extract:
+        • S = spatial layer (0-2)
+        • T = temporal layer (0-2)
+        • Dependencies"]
+        
+        DepMap["DEPENDENCY MAP:
+        ┌──────────┬──────────────┐
+        │ Layer    │ Depends On   │
+        ├──────────┼──────────────┤
+        │ S2T2     │ S2T1, S1T2   │
+        │ S2T1     │ S2T0, S1T1   │
+        │ S1T2     │ S1T1, S0T2   │
+        │ ...      │ ...          │
+        └──────────┴──────────────┘"]
+        
+        TargetTable["TARGET TABLE PER SUBSCRIBER:
+        ┌─────┬──────────┬──────────┐
+        │ Sub │ Target S │ Target T │
+        ├─────┼──────────┼──────────┤
+        │ 12  │ 2        │ 2        │
+        │ 45  │ 1        │ 1        │
+        │ 78  │ 0        │ 0        │
+        └─────┴──────────┴──────────┘"]
+        
+        Decision["FOR EACH SUBSCRIBER S:
+        if packet.S <= target_S AND
+           packet.T <= target_T AND
+           dependencies satisfied:
+            Forward packet to S
+        else:
+            Drop packet for S"]
+        
+        Example["EXAMPLE: Packet S2T2 arrives
+        
+        Sub 12 (S2T2): S=2<=2, T=2<=2 ✓ → Forward
+        Sub 45 (S1T1): S=2<=1? ✗ → Drop
+        Sub 78 (S0T0): S=2<=0? ✗ → Drop
+        
+        Next packet S1T1 arrives:
+        Sub 12: S=1<=2 ✓ → Forward
+        Sub 45: S=1<=1 ✓ → Forward
+        Sub 78: S=1<=0? ✗ → Drop"]
+        
+        Stream --> LayerParser --> Decision
+        DepMap --> Decision
+        TargetTable --> Decision
+        Decision --> Example
+    end

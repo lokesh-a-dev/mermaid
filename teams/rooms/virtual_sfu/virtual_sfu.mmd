@@ -1,0 +1,91 @@
+flowchart TB
+    subgraph Physical_SFU ["PHYSICAL SFU SERVER (One Machine)"]
+        direction TB
+        
+        subgraph Global ["GLOBAL LAYER (Shared)"]
+            GlobalIngress["🌐 GLOBAL INGRESS<br/>• Listens on UDP ports<br/>• Receives ALL packets"]
+            GlobalDemux["🔀 GLOBAL DEMUX<br/>• Reads SSRC from every packet<br/>• Determines which room"]
+        end
+        
+        subgraph VirtualRooms ["VIRTUAL SFU INSTANCES (One per Room)"]
+            
+            subgraph RoomA ["🏠 VIRTUAL SFU - ROOM A"]
+                direction TB
+                
+                A_Ingress["INGRESS (Room A)<br/>• Receives packets for Room A"]
+                A_Jitter["JITTER BUFFER (Room A)<br/>• Reorders packets for Room A streams"]
+                A_Router["PACKET ROUTER (Room A)<br/>• Routes only within Room A"]
+                A_Tables["📋 ROOM A TABLES<br/>• Stream Map<br/>• Subscriber Map<br/>• Client Map<br/>• Layer Map"]
+                A_BWE["BANDWIDTH ESTIMATOR (Room A)<br/>• Per-client BWE for Room A only"]
+                A_Sim["SIMULCAST (Room A)<br/>• Layer selection for Room A"]
+                A_RTCP["RTCP HANDLER (Room A)<br/>• Processes RTCP for Room A"]
+                A_Egress["EGRESS QUEUES (Room A)<br/>• Output queues for Room A clients"]
+                
+                A_Ingress --> A_Jitter --> A_Router
+                A_Router <--> A_Tables
+                A_Router --> A_BWE --> A_Sim --> A_Router
+                A_Router <--> A_RTCP
+                A_Router --> A_Egress
+            end
+            
+            subgraph RoomB ["🏠 VIRTUAL SFU - ROOM B"]
+                direction TB
+                
+                B_Ingress["INGRESS (Room B)"]
+                B_Jitter["JITTER BUFFER (Room B)"]
+                B_Router["PACKET ROUTER (Room B)"]
+                B_Tables["📋 ROOM B TABLES"]
+                B_BWE["BWE (Room B)"]
+                B_Sim["SIMULCAST (Room B)"]
+                B_RTCP["RTCP (Room B)"]
+                B_Egress["EGRESS (Room B)"]
+                
+                B_Ingress --> B_Jitter --> B_Router
+                B_Router <--> B_Tables
+                B_Router --> B_BWE --> B_Sim --> B_Router
+                B_Router <--> B_RTCP
+                B_Router --> B_Egress
+            end
+            
+            subgraph RoomC ["🏠 VIRTUAL SFU - ROOM C"]
+                direction TB
+                
+                C_Ingress["INGRESS (Room C)"]
+                C_Jitter["JITTER BUFFER (Room C)"]
+                C_Router["PACKET ROUTER (Room C)"]
+                C_Tables["📋 ROOM C TABLES"]
+                C_BWE["BWE (Room C)"]
+                C_Sim["SIMULCAST (Room C)"]
+                C_RTCP["RTCP (Room C)"]
+                C_Egress["EGRESS (Room C)"]
+                
+                C_Ingress --> C_Jitter --> C_Router
+                C_Router <--> C_Tables
+                C_Router --> C_BWE --> C_Sim --> C_Router
+                C_Router <--> C_RTCP
+                C_Router --> C_Egress
+            end
+        end
+        
+        subgraph GlobalEgress ["GLOBAL EGRESS"]
+            GlobalSched["Global Packet Scheduler"]
+            Network["🌍 TO NETWORK"]
+        end
+        
+        GlobalIngress --> GlobalDemux
+        GlobalDemux -- "SSRC 0x01xxx → Room A" --> A_Ingress
+        GlobalDemux -- "SSRC 0x02xxx → Room B" --> B_Ingress
+        GlobalDemux -- "SSRC 0x03xxx → Room C" --> C_Ingress
+        
+        A_Egress --> GlobalSched
+        B_Egress --> GlobalSched
+        C_Egress --> GlobalSched
+        GlobalSched --> Network
+    end
+    
+    subgraph Control ["CONTROL PLANE (Signaling Server)"]
+        Signal["Signaling Server"]
+        Signal -- "Create Room A" --> RoomA
+        Signal -- "Create Room B" --> RoomB
+        Signal -- "Create Room C" --> RoomC
+    end

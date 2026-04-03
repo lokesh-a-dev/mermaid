@@ -1,0 +1,7 @@
+flowchart LR
+    subgraph Step1 ["STEP 1: Packet Arrives"]
+        A["UDP Packet arrives<br/>From: 203.0.113.10:3478"] --> B["RTP Packet:<br/>SSRC=1001 (A)<br/>Seq=1234<br/>Timestamp=98765<br/>Payload=H.264 chunk"]
+        
+        B --> C["Demultiplexer:<br/>Extract SSRC=1001"]
+        C --> D["Route to Stream A's queue"]
+    end

@@ -1,0 +1,226 @@
+flowchart TB
+    subgraph Clients ["CLIENT DEVICES LAYER"]
+        direction TB
+        C1["Participant A<br/>Windows App"]
+        C2["Participant B<br/>Mac Browser"]
+        C3["Participant C<br/>iOS Mobile"]
+        C4["Participant D<br/>Android Tablet"]
+        
+        subgraph ClientComponents ["Internal Client Components"]
+            Capture["Media Capture<br/>• Camera/Mic<br/>• Screen/Window<br/>• System Audio"]
+            PreProcess["Pre-processing<br/>• Noise suppression<br/>• Auto gain control<br/>• Echo cancellation"]
+            Encoder["Client Encoder<br/>• H.264/VP8/AV1<br/>• Adaptive bitrate<br/>• Simulcast layers"]
+            Decoder["Client Decoder<br/>• Multiple streams<br/>• Jitter buffer<br/>• Packet loss concealment"]
+            Render["Render Engine<br/>• Grid layout<br/>• Speaker view<br/>• Overlay UI"]
+        end
+    end
+
+    subgraph Signaling ["SIGNALING & CONTROL PLANE"]
+        direction TB
+        LB["Global Load Balancer<br/>• Geo-DNS routing<br/>• Traffic distribution<br/>• DDoS protection"]
+        
+        SignalCluster["Signaling Server Cluster"]
+        subgraph SignalCluster ["Signaling Server Cluster"]
+            Signal1["Signaling Node 1<br/>WebSocket/WSS"]
+            Signal2["Signaling Node 2<br/>WebSocket/WSS"]
+            Signal3["Signaling Node 3<br/>WebSocket/WSS"]
+        end
+        
+        ZoneCtrl["Zone Controller (Global Brain)"]
+        subgraph ZoneCtrl ["Zone Controller Functions"]
+            Z1["• Geographic routing<br/>• Server load monitoring"]
+            Z2["• Failover management<br/>• Resource allocation"]
+            Z3["• User-server assignment<br/>• QoS monitoring"]
+        end
+        
+        RoomMgr["Room State Manager<br/>• Participant list<br/>• Permissions/roles<br/>• Active speakers"]
+        Auth["Auth Service<br/>• User validation<br/>• Token generation<br/>• Enterprise SSO"]
+        
+        SignalCluster <--> ZoneCtrl
+        ZoneCtrl <--> RoomMgr
+        ZoneCtrl <--> Auth
+    end
+
+    subgraph MediaServers ["MEDIA SERVER FARM - HYBRID SFU/MCU ARCHITECTURE"]
+        direction TB
+        
+        %% SFU Cluster
+        subgraph SFU_Cluster ["SFU CLUSTER - Selective Forwarding Unit"]
+            direction TB
+            SFU1["SFU Node 1"]
+            SFU2["SFU Node 2"] 
+            SFU3["SFU Node 3"]
+            
+            subgraph SFU_Internal ["Internal SFU Components"]
+                SFU_Router["Packet Router<br/>• Forwards without decoding<br/>• Stream multiplexing"]
+                SFU_BWE["Bandwidth Estimator<br/>• GCC algorithm<br/>• Sender-side BWE"]
+                SFU_Simulcast["Simulcast Controller<br/>• Layer selection<br/>• Quality switching"]
+                SFU_RTCP["RTCP Handler<br/>• PLI/FIR/NACK<br/>• Receiver reports"]
+                SFU_Jitter["Jitter Buffer<br/>• Packet reordering<br/>• Timing recovery"]
+            end
+        end
+
+        %% MCU Cluster
+        subgraph MCU_Cluster ["MCU CLUSTER - Multipoint Control Unit"]
+            direction TB
+            
+            subgraph MCU_Ingest ["Ingest Processing"]
+                Decoder_Pool["Decoder Pool<br/>• H.264 hardware decode<br/>• VP8/VP9 decode<br/>• AV1 decode"]
+                Audio_Preproc["Audio Pre-processor<br/>• Per-stream gain<br/>• Noise gate<br/>• VAD detection"]
+                Video_Preproc["Video Pre-processor<br/>• Frame scaling<br/>• Color correction<br/>• FPS normalization"]
+            end
+            
+            subgraph MCU_Mixing ["Mixing Engine"]
+                Audio_Mixer["Audio Mixer<br/>• Per-participant mixing<br/>• Own-audio subtraction<br/>• Multi-codec mixing"]
+                
+                subgraph Video_Compositor ["Video Compositor"]
+                    Comp_Layout["Layout Engine<br/>• Grid (1x1 to 5x5)<br/>• Speaker + PIP<br/>• Custom layouts"]
+                    Comp_Blend["Blending Engine<br/>• Alpha compositing<br/>• Border rendering<br/>• Transition effects"]
+                    Comp_Overlay["Overlay Engine<br/>• Participant names<br/>• Active speaker glow<br/>• Meeting controls"]
+                end
+                
+                Transcoder["Transcoder<br/>• Resolution conversion<br/>• Codec conversion<br/>• Bitrate throttling"]
+            end
+            
+            subgraph MCU_Output ["Output Processing"]
+                Encoder_Pool["Encoder Pool<br/>• H.264 hardware encode<br/>• VP8 encode<br/>• Multi-profile encode"]
+                Packetizer["Packetizer<br/>• RTP packetization<br/>• FEC addition<br/>• RTCP generation"]
+            end
+        end
+
+        %% Screen Sharing Specific Components
+        subgraph ScreenShare ["SCREEN SHARING PROCESSING"]
+            SS_Capture["Screen Capture Handler<br/>• Window capture<br/>• Full screen capture<br/>• Application capture"]
+            SS_Detect["Content Detection<br/>• Static/motion detection<br/>• Text optimization<br/>• Video detection"]
+            SS_Encode["Screen Encoder<br/>• High-resolution H.264<br/>• Variable frame rate<br/>• Region-of-interest"]
+            SS_Thumbnail["Thumbnail Generator<br/>• Preview images<br/>• Tile generation"]
+        end
+
+        %% Recording Service
+        subgraph Recording ["RECORDING & STORAGE SERVICE"]
+            Rec_Controller["Recording Controller<br/>• Session management<br/>• Start/stop control"]
+            
+            subgraph Rec_Paths ["Recording Paths"]
+                Path_SFU["SFU Recording Path<br/>• Raw stream capture<br/>• Individual tracks<br/>• Low server load"]
+                Path_MCU["MCU Recording Path<br/>• Mixed composite<br/>• Single video file<br/>• High server load"]
+            end
+            
+            subgraph Storage_Tiers ["Storage Infrastructure"]
+                Tier1["Tier 1 - Hot Storage<br/>• NVMe/SSD array<br/>• Ongoing recordings<br/>• Fast I/O"]
+                Tier2["Tier 2 - Warm Storage<br/>• HDD/Cloud storage<br/>• Recent recordings<br/>• 30-day retention"]
+                Tier3["Tier 3 - Cold Storage<br/>• Archive/Backup<br/>• Long-term retention<br/>• Compliance storage"]
+            end
+            
+            Rec_Processor["Post-Processor<br/>• FFmpeg composition<br/>• Thumbnail generation<br/>• Metadata injection"]
+        end
+
+        %% Streaming Service
+        subgraph Streaming ["LIVE STREAMING SERVICE"]
+            Ingest["RTMP/RTMPS Ingest<br/>• Live event input<br/>• External encoders"]
+            Transmux["Transmuxer<br/>• MPEG-TS packaging<br/>• CMAF packaging<br/>• HLS/DASH preparation"]
+            CDN["CDN Distribution<br/>• Edge caching<br/>• Geographic replication<br/>• Adaptive bitrate"]
+            HLS["HLS Stream"]
+            DASH["DASH Stream"]
+        end
+    end
+
+    subgraph Fallback ["FALLBACK & NETWORK INFRASTRUCTURE"]
+        TURN_Global["Global TURN Cluster"]
+        subgraph TURN_Global ["TURN Relay Servers"]
+            TURN1["TURN Europe<br/>• UDP/TCP relay<br/>• TLS/DTLS"]
+            TURN2["TURN US East<br/>• UDP/TCP relay<br/>• TLS/DTLS"]
+            TURN3["TURN Asia<br/>• UDP/TCP relay<br/>• TLS/DTLS"]
+        end
+        
+        STUN["STUN Servers<br/>• NAT discovery<br/>• IP/port mapping"]
+        ICE["ICE Controllers<br/>• Connectivity checks<br/>• Path selection"]
+    end
+
+    %% CONNECTION FLOWS - DETAILED PATHS
+    
+    %% Signaling Flow
+    C1 --> LB
+    C2 --> LB
+    C3 --> LB
+    C4 --> LB
+    LB --> SignalCluster
+    SignalCluster --> ZoneCtrl
+    ZoneCtrl --> C1
+    ZoneCtrl --> C2
+    ZoneCtrl --> C3
+    ZoneCtrl --> C4
+
+    %% Primary Media Flow to SFU
+    C1 -- "Publish 1 stream" --> SFU1
+    C2 -- "Publish 1 stream" --> SFU2
+    C3 -- "Publish 1 stream" --> SFU3
+    C4 -- "Publish 1 stream" --> SFU1
+
+    %% SFU Internal Processing
+    SFU1 --> SFU_Router
+    SFU2 --> SFU_Router
+    SFU3 --> SFU_Router
+    SFU_Router --> SFU_BWE
+    SFU_BWE --> SFU_Simulcast
+    SFU_Router --> SFU_RTCP
+    SFU_Router --> SFU_Jitter
+
+    %% SFU Forwarding Paths
+    SFU1 -- "Forward streams" --> C2
+    SFU1 -- "Forward streams" --> C3
+    SFU2 -- "Forward streams" --> C1
+    SFU2 -- "Forward streams" --> C4
+    SFU3 -- "Forward streams" --> C1
+    SFU3 -- "Forward streams" --> C3
+
+    %% Screen Sharing Path
+    C1 -- "Screen share stream" --> SS_Capture
+    SS_Capture --> SS_Detect
+    SS_Detect --> SS_Encode
+    SS_Encode --> SFU1
+    
+    %% Recording Paths - Split Routes
+    SFU1 -- "Path A: Raw Recording" --> Path_SFU
+    SFU1 -- "Path B: For mixing" --> MCU_Cluster
+    
+    %% MCU Processing Flow
+    SFU1 --> Decoder_Pool
+    SFU2 --> Decoder_Pool
+    SFU3 --> Decoder_Pool
+    Decoder_Pool --> Audio_Preproc
+    Decoder_Pool --> Video_Preproc
+    Audio_Preproc --> Audio_Mixer
+    Video_Preproc --> Video_Compositor
+    Audio_Mixer --> Encoder_Pool
+    Video_Compositor --> Encoder_Pool
+    Encoder_Pool --> Packetizer
+    
+    %% MCU Output Paths
+    Packetizer -- "Mixed stream to clients" --> C4
+    Packetizer -- "Mixed stream to recording" --> Path_MCU
+    
+    %% Recording Storage Paths
+    Path_SFU --> Rec_Controller
+    Path_MCU --> Rec_Controller
+    Rec_Controller --> Tier1
+    Tier1 --> Rec_Processor
+    Rec_Processor --> Tier2
+    Rec_Processor --> Tier3
+    
+    %% Streaming Path
+    SFU1 --> Ingest
+    Ingest --> Transmux
+    Transmux --> CDN
+    CDN --> HLS
+    CDN --> DASH
+    
+    %% Fallback Paths
+    C3 -.-> STUN
+    C3 -.-> TURN1 -.-> SFU1
+    C4 -.-> STUN
+    C4 -.-> TURN2 -.-> SFU2
+    
+    %% ICE Path Selection
+    ICE --> SFU1
+    ICE --> TURN1
+    ICE --> STUN

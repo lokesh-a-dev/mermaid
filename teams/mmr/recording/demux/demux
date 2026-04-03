@@ -1,0 +1,119 @@
+Demux (Demultiplexing) in Recording
+
+In media systems, demux means separating multiple streams that were combined together into a single container or transport stream.
+
+It comes from demultiplexer.
+
+Mux (Multiplexing) = combine many streams into one
+Demux (Demultiplexing) = split them back into individual streams
+
+INCOMING BIN (Mixed):
+┌─────────────────────────────────────┐
+│ [Letter from Alice]                 │
+│ [Letter from Bob]                    │
+│ [Letter from Carol]                   │
+│ [Letter from Dave]                    │
+│ [Letter from Alice]                   │
+│ [Letter from Bob]                    │
+│ ...                                  │
+└─────────────────────────────────────┘
+
+A mail sorter looks at each envelope's return address and puts it into the correct mailbox:
+MAIL SORTER = DEMUX
+     ↓
+┌─────────────────────────────────────┐
+│ Look at "From: Alice" → Alice's box  │
+│ Look at "From: Bob"   → Bob's box    │
+│ Look at "From: Carol" → Carol's box  │
+│ Look at "From: Dave"  → Dave's box   │
+└─────────────────────────────────────┘
+
+RESULT (Separated):
+┌─────────┐ ┌─────────┐ ┌─────────┐ ┌─────────┐
+│ Alice   │ │ Bob     │ │ Carol   │ │ Dave    │
+│ Box     │ │ Box     │ │ Box     │ │ Box     │
+│ [Ltr]   │ │ [Ltr]   │ │ [Ltr]   │ │ [Ltr]   │
+│ [Ltr]   │ │ [Ltr]   │ │ [Ltr]   │ │ [Ltr]   │
+│ ...     │ │ ...     │ │ ...     │ │ ...     │
+└─────────┘ └─────────┘ └─────────┘ └─────────┘
+
+------------------------------------------------
+WHAT'S IN A VIDEO PACKET?
+
+Every video packet has a header with an SSRC field - like a return address:
+┌─────────────────────────────────────┐
+│ RTP VIDEO PACKET                     │
+├─────────────────────────────────────┤
+│ HEADER:                               │
+│   • Sequence: 1234                   │
+│   • Timestamp: 98765                  │
+│   • 🔴 SSRC: 1001  ← WHO sent this   │
+│   • Payload Type: H.264               │
+├─────────────────────────────────────┤
+│ PAYLOAD:                              │
+│   • Compressed video data             │
+└─────────────────────────────────────┘
+
+SSRC = Synchronization Source - a unique ID for each participant
+
+    Person A: SSRC = 1001
+
+    Person B: SSRC = 1002
+
+    Person C: SSRC = 1003
+
+    Person D: SSRC = 1004
+
+HOW DEMUX WORKS IN MCU-BASED RECORDING
+The Problem MCU Faces
+
+The MCU receives packets from all 4 people interleaved (mixed together):
+
+INCOMING TO MCU (What arrives):
+Time ─────────────────────────────────────────────►
+                                                   
+Packet 1: [From A]                                 
+Packet 2: [From B]                                 
+Packet 3: [From C]                                 
+Packet 4: [From D]                                 
+Packet 5: [From A]                                 
+Packet 6: [From B]                                 
+Packet 7: [From C]                                 
+Packet 8: [From D]                                 
+... and so on                                      
+
+The MCU needs to process each person separately before mixing them. It needs to:
+
+    Decode A's video (H.264 → raw)
+
+    Decode B's video (H.264 → raw)
+
+    Decode C's video (VP8 → raw)
+
+    Decode D's video (H.264 → raw)
+
+But they're all mixed together! This is where DEMUX comes in.
+
+
+----------------------------------------------------------------
+
+Example With RTP Recording
+
+Suppose an SFU forwards RTP packets to a recording service.
+
+Incoming packets:
+
+Packet 1 → SSRC 1111 → User A audio
+Packet 2 → SSRC 2222 → User A video
+Packet 3 → SSRC 3333 → User B audio
+Packet 4 → SSRC 4444 → User B video
+
+The demuxer reads SSRC values and splits them:
+
+Audio Track A
+Video Track A
+Audio Track B
+Video Track B
+
+Now each stream can be recorded separately.
+

@@ -1,0 +1,45 @@
+flowchart LR
+    subgraph MCU_As_Client ["MCU ACTS AS A SPECIAL CLIENT"]
+        
+        subgraph Normal_Clients ["NORMAL CLIENTS"]
+            C1["Client A
+            • Has KEY_A_SFU
+            • Has KEY_A_MCU
+            • Sends/receives media"]
+            
+            C2["Client B
+            • Has KEY_B_SFU
+            • Has KEY_B_MCU
+            • Sends/receives media"]
+        end
+        
+        subgraph MCU_Client ["MCU RECORDING INSTANCE"]
+            MCU["MCU as 'Client R'
+            • Has KEY_A_MCU, KEY_B_MCU, KEY_C_MCU
+            • Establishes DTLS with each client
+            • Receives ALL streams (duplicated)
+            • Never sends its own media"]
+        end
+        
+        subgraph Key_Exchange ["KEY EXCHANGE"]
+            DTLS_A["DTLS Handshake
+            Client A ↔ MCU
+            → KEY_A_MCU"]
+            
+            DTLS_B["DTLS Handshake
+            Client B ↔ MCU
+            → KEY_B_MCU"]
+            
+            DTLS_C["DTLS Handshake
+            Client C ↔ MCU
+            → KEY_C_MCU"]
+        end
+        
+        Normal_Clients --> Key_Exchange
+        Key_Exchange --> MCU_Client
+        
+        Note["KEY INSIGHT:
+        MCU establishes SEPARATE keys with each client
+        Just like any other participant!
+        It's a 'headless client' that only receives"]
+    end

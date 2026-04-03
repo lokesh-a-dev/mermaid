@@ -1,0 +1,47 @@
+flowchart TB
+    subgraph MCU_DEMUX_Example ["MCU DEMUX IN ACTION"]
+        direction TB
+        
+        subgraph Input ["INPUT: Mixed packets from SFU"]
+            P1["Packet: From A (SSRC=1001)"]
+            P2["Packet: From B (SSRC=1002)"]
+            P3["Packet: From C (SSRC=1003)"]
+            P4["Packet: From D (SSRC=1004)"]
+            P5["Packet: From A (SSRC=1001)"]
+            P6["Packet: From B (SSRC=1002)"]
+        end
+        
+        subgraph DemuxBox ["🔀 DEMULTIPLEXER"]
+            direction TB
+            
+            Read["Read next packet"]
+            Read --> Check["Look at SSRC field"]
+            
+            Check --> Decision{Which SSRC?}
+            
+            Decision -- "1001 (A)" --> QA["Push to Queue A"]
+            Decision -- "1002 (B)" --> QB["Push to Queue B"]
+            Decision -- "1003 (C)" --> QC["Push to Queue C"]
+            Decision -- "1004 (D)" --> QD["Push to Queue D"]
+        end
+        
+        subgraph Queues ["SEPARATE QUEUES (After DEMUX)"]
+            QA2["Queue A (Person A)<br/>[P1][P5][...]"]
+            QB2["Queue B (Person B)<br/>[P2][P6][...]"]
+            QC2["Queue C (Person C)<br/>[P3][...]"]
+            QD2["Queue D (Person D)<br/>[P4][...]"]
+        end
+        
+        subgraph Processing ["PROCESSING (Now can work on each)"]
+            QA2 --> DecA["Decoder A<br/>Processes all of A's packets"]
+            QB2 --> DecB["Decoder B<br/>Processes all of B's packets"]
+            QC2 --> DecC["Decoder C<br/>Processes all of C's packets"]
+            QD2 --> DecD["Decoder D<br/>Processes all of D's packets"]
+        end
+        
+        Input --> DemuxBox
+        DemuxBox --> Queues
+        Queues --> Processing
+        
+        Note["DEMUX enables parallel processing of all 4 streams"]
+    end

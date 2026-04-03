@@ -1,0 +1,160 @@
+flowchart TB
+    subgraph MMR_Complete ["MULTIMEDIA ROUTER (MMR) - COMPLETE ARCHITECTURE"]
+        direction TB
+        
+        subgraph GlobalLayer ["GLOBAL LAYER"]
+            GlobalIngress["🌐 GLOBAL INGRESS
+            UDP Ports: 10000-50000
+            All incoming traffic"]
+            
+            GlobalDemux["🔀 GLOBAL DEMUX
+            SSRC → Room ID
+            High byte extraction"]
+        end
+        
+        subgraph ControlPlane ["CONTROL PLANE"]
+            ZoneCtrl["ZONE CONTROLLER
+            • MCU pool management
+            • Load balancing
+            • Instance allocation"]
+            
+            MCU_Orchestrator["MCU ORCHESTRATOR
+            • Spawns MCU instances
+            • Routes to appropriate MCU
+            • Monitors health"]
+        end
+        
+        subgraph RoomLayer ["PER-ROOM VIRTUAL SFUs"]
+            RoomA["ROOM A - SFU Instance
+            (Live interactive)"]
+            
+            RoomB["ROOM B - SFU Instance
+            (Live interactive)"]
+            
+            RoomC["ROOM C - SFU Instance
+            (Live interactive)"]
+        end
+        
+        subgraph MCU_Cluster ["🎬 MCU CLUSTER - PROCESSING FARM"]
+            direction TB
+            
+            subgraph MCU_Pool ["MCU POOL"]
+                MCU1["MCU INSTANCE 1
+                Recording Service"]
+                
+                MCU2["MCU INSTANCE 2
+                Transcoding Service"]
+                
+                MCU3["MCU INSTANCE 3
+                Streaming Service"]
+                
+                MCU4["MCU INSTANCE 4
+                SIP Gateway"]
+                
+                MCU5["MCU INSTANCE 5
+                Virtual Backgrounds"]
+                
+                MCU6["MCU INSTANCE 6
+                Idle (Standby)"]
+            end
+            
+            subgraph MCU_Manager ["MCU MANAGER"]
+                Allocator["ALLOCATOR
+                • Least-loaded selection
+                • Capability matching
+                • Session tracking"]
+                
+                Monitor["MONITOR
+                • CPU/GPU usage
+                • Memory pressure
+                • Queue depths"]
+            end
+            
+            MCU_Pool <--> MCU_Manager
+        end
+        
+        subgraph GPU_Farm ["GPU RESOURCE POOL"]
+            GPU1["GPU 1 - NVIDIA T4
+            8GB VRAM
+            4 decoders, 4 encoders"]
+            
+            GPU2["GPU 2 - NVIDIA A10
+            24GB VRAM
+            8 decoders, 8 encoders"]
+            
+            GPU3["GPU 3 - AMD Instinct
+            32GB VRAM
+            6 decoders, 6 encoders"]
+            
+            GPU_Pool["GPU POOL MANAGER
+            • Allocates GPU to MCU
+            • Shares across instances
+            • Virtual GPU (vGPU)"]
+        end
+        
+        subgraph ServiceLayer ["SERVICE LAYER"]
+            Recording["📼 RECORDING SERVICE
+            • Cloud storage
+            • CDN playback"]
+            
+            Streaming["📺 STREAMING SERVICE
+            • HLS/DASH packaging
+            • CDN distribution"]
+            
+            Transcription["📝 TRANSCRIPTION
+            • Speech-to-text
+            • Chapter detection"]
+            
+            Analytics["📊 ANALYTICS
+            • Usage metrics
+            • Quality monitoring"]
+        end
+        
+        subgraph Storage ["STORAGE LAYER"]
+            Temp["💾 TEMP STORAGE
+            NVMe RAID
+            Ongoing recordings"]
+            
+            Cloud["☁️ CLOUD STORAGE
+            S3/Azure/Google
+            Final recordings"]
+            
+            Archive["📀 ARCHIVE
+            Cold storage
+            Compliance"]
+        end
+        
+        subgraph External ["EXTERNAL SYSTEMS"]
+            CDN["🌍 CDN
+            Akamai/Cloudflare
+            Edge caching"]
+            
+            SIP["📞 SIP NETWORK
+            Legacy PBX
+            PSTN"]
+        end
+        
+        %% Connections
+        GlobalIngress --> GlobalDemux
+        GlobalDemux --> RoomA
+        GlobalDemux --> RoomB
+        GlobalDemux --> RoomC
+        
+        RoomA -- "Recording needed" --> MCU_Orchestrator
+        RoomB -- "Mobile user" --> MCU_Orchestrator
+        RoomC -- "Webinar mode" --> MCU_Orchestrator
+        
+        MCU_Orchestrator --> MCU_Pool
+        
+        MCU1 --> Recording
+        MCU2 --> Streaming
+        MCU3 --> Transcription
+        MCU4 --> SIP
+        MCU5 --> RoomA
+        
+        MCU_Pool --> GPU_Farm
+        
+        Recording --> Temp --> Cloud --> Archive
+        Streaming --> CDN
+        MCU4 --> SIP
+    end

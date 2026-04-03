@@ -1,0 +1,84 @@
+1. How SSRC Is Generated
+
+SSRC is a 32-bit random number.
+
+Range:
+
+0 → 4,294,967,295
+
+So there are ~4.3 billion possible SSRC values.
+
+Example:
+
+User A video  → SSRC 18472811
+User B video  → SSRC 99238172
+User C audio  → SSRC 77123901
+
+Even with many users, the probability of collision is very small.
+
+But not zero.
+
+----------------------------------------------------
+
+
+2. What Happens If Two Users Generate the Same SSRC
+
+Example collision:
+
+User A video → SSRC 12345
+User B video → SSRC 12345
+
+At the receiver:
+
+Packet from A → SSRC 12345
+Packet from B → SSRC 12345
+
+Now the receiver cannot distinguish the streams.
+
+This is called SSRC collision.
+
+--------------------------------------------------
+
+3. How Collision Is Detected
+
+RTP receivers track SSRC + network source.
+
+Example packets:
+
+Packet 1
+SSRC: 12345
+Source IP: 10.1.2.3
+Packet 2
+SSRC: 12345
+Source IP: 10.9.5.7
+
+Same SSRC but different sender.
+
+The system detects:
+
+SSRC collision detected
+
+------------------------------------------------
+
+4. How Collision Is Resolved
+
+When collision is detected, one sender must change its SSRC.
+
+Example resolution:
+
+Before:
+
+User A → SSRC 12345
+User B → SSRC 12345
+
+After detection:
+
+User B generates new SSRC
+
+Result:
+
+User A → SSRC 12345
+User B → SSRC 88442211
+
+This is announced using RTCP messages from Real-time Transport Control Protocol.
+

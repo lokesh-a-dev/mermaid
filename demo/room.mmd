@@ -1,0 +1,17 @@
+sequenceDiagram
+    participant Client as Client
+    participant Signal as Signaling Server
+    participant SFU as SFU
+
+    Client->>Signal: "I want to join Room ABC"
+    Signal->>Signal: Validate room exists
+    Signal->>SFU: "New participant for Room ABC"
+    SFU->>SFU: Create session:<br/>session_id = "sess_123"<br/>room_id = "Room ABC"<br/>client_ip = "203.0.113.10"<br/>client_port = 3478
+    
+    SFU-->>Signal: Session created
+    Signal-->>Client: "Connect to SFU at IP:PORT"
+    
+    Client->>SFU: Establish WebRTC connection
+    Note over Client,SFU: DTLS handshake, key exchange
+    
+    SFU->>SFU: Store in lookup table:<br/>(203.0.113.10:3478) → session_123 → Room ABC

@@ -1,0 +1,9 @@
+flowchart LR
+    subgraph Step2 ["STEP 2: Jitter Buffer"]
+        A["Incoming packets:<br/>Seq 1232, 1233, 1235, 1234"] --> B["Reorder:<br/>1232, 1233, 1234, 1235"]
+        
+        B --> C{"Check for gaps"}
+        
+        C -- "Missing 1236" --> D["Request NACK for 1236"]
+        C -- "All present" --> E["Release to router"]
+    end

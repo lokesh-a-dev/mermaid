@@ -1,0 +1,45 @@
+sequenceDiagram
+    participant ClientA as Client A (Room1)
+    participant ClientX as Client X (Room2)
+    participant ClientP as Client P (Room3)
+    participant Global as SFU Global Ingress
+    participant Lookup as Global Lookup Table
+    participant Room1 as Virtual SFU #1 (Room1)
+    participant Room2 as Virtual SFU #2 (Room2)
+    participant Room3 as Virtual SFU #3 (Room3)
+
+    Note over ClientA,Room3: PACKET 1: From Client A (Room1)
+    
+    ClientA->>Global: Packet from 203.0.113.10:3478
+    Global->>Lookup: Look up (203.0.113.10, 3478)
+    Lookup-->>Global: session_789 → room_id = "abc-123-xyz"
+    Global->>Room1: Route to Room1's virtual SFU
+    
+    Note over Room1: Inside Room1's virtual SFU:
+    Note over Room1: • Look up SSRC in Room1's stream map
+    Note over Room1: • Add to Room1's jitter buffer
+    Note over Room1: • Route using Room1's subscriber matrix
+    Note over Room1: • Queue in Room1's egress queues
+    
+    Note over ClientA,Room3: PACKET 2: From Client X (Room2)
+    
+    ClientX->>Global: Packet from 198.51.100.42:3480
+    Global->>Lookup: Look up (198.51.100.42, 3480)
+    Lookup-->>Global: session_791 → room_id = "def-456-uvw"
+    Global->>Room2: Route to Room2's virtual SFU
+    
+    Note over Room2: Inside Room2's virtual SFU:
+    Note over Room2: • Completely different state
+    Note over Room2: • Different participants, streams
+    Note over Room2: • Different subscriber matrix
+    Note over Room2: • Never sees Room1's data
+    
+    Note over ClientA,Room3: PACKET 3: From Client P (Room3)
+    
+    ClientP->>Global: Packet from 192.168.1.100:3482
+    Global->>Lookup: Look up (192.168.1.100, 3482)
+    Lookup-->>Global: session_793 → room_id = "ghi-789-jkl"
+    Global->>Room3: Route to Room3's virtual SFU
+    
+    Note over ClientA,Room3: THREE PACKETS, THREE ROOMS, ONE SFU
+    Note over ClientA,Room3: Perfect isolation - no mixing!

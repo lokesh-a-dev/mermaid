@@ -1,0 +1,23 @@
+sequenceDiagram
+    participant A as User A Client
+    participant S as Signaling Server<br/>(WebSocket/HTTPS)
+    participant AUTH as Auth Service
+    participant DB as User DB
+    participant B as User B Client
+
+    Note over A,S: Phase 1: Connection Setup
+    
+    A->>S: 1. WebSocket Connection
+    S->>AUTH: 2. Validate Token
+    AUTH-->>S: 3. Token Valid
+    S-->>A: 4. Connection Established
+    
+    A->>S: 5. "Call User B"
+    S->>DB: 6. Lookup User B
+    DB-->>S: 7. User B's endpoint info
+    S->>B: 8. Push Notification<br/>"Incoming Call from A"
+    B-->>S: 9. Accept Call
+    
+    Note over S: 10. Find Optimal Media Server
+    S->>S: Select nearest SFU/TURN<br/>based on geo-location
+

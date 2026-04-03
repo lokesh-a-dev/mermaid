@@ -1,0 +1,94 @@
+flowchart TB
+    subgraph CompleteSFU ["COMPLETE SFU WITH MULTIPLE ROOMS"]
+        direction TB
+        
+        subgraph GlobalLayer ["GLOBAL LAYER (Before Room Assignment)"]
+            Ingress["📥 INGRESS HANDLER<br/>Ports: 10000-50000"]
+            
+            Demux["🔀 GLOBAL DEMUX<br/>Extract SSRC from every packet"]
+            
+            RoomResolver["🏷️ ROOM RESOLVER<br/>SSRC → Room ID"]
+        end
+        
+        subgraph RoomPipelines ["PER-ROOM PROCESSING PIPELINES"]
+            
+            subgraph RoomA ["ROOM A (team-sync)"]
+                direction TB
+                
+                A_Jitter["JITTER BUFFER<br/>Per-stream reordering"]
+                
+                A_Tables["ROOM TABLES"]
+                A_Tables --> A_StreamMap["Stream Map<br/>SSRC → Publisher"]
+                A_Tables --> A_SubMap["Subscriber Map<br/>SSRC → [Subscribers]"]
+                A_Tables --> A_ClientMap["Client Map<br/>Client ID → Connection"]
+                A_Tables --> A_LayerMap["Layer Map<br/>Quality per subscriber"]
+                
+                A_Router["PACKET ROUTER"]
+                
+                A_BWE["BANDWIDTH ESTIMATOR<br/>Per-subscriber"]
+                
+                A_Sim["SIMULCAST CONTROLLER<br/>Layer selection"]
+                
+                A_RTCP["RTCP HANDLER<br/>PLI/NACK/Receiver Reports"]
+                
+                A_Egress["EGRESS QUEUES<br/>Per-client output"]
+            end
+            
+            subgraph RoomB ["ROOM B (client-call)"]
+                direction TB
+                
+                B_Jitter["JITTER BUFFER"]
+                B_Tables["ROOM TABLES"]
+                B_Router["PACKET ROUTER"]
+                B_BWE["BANDWIDTH ESTIMATOR"]
+                B_Sim["SIMULCAST CONTROLLER"]
+                B_RTCP["RTCP HANDLER"]
+                B_Egress["EGRESS QUEUES"]
+            end
+            
+            subgraph RoomC ["ROOM C (webinar)"]
+                direction TB
+                
+                C_Jitter["JITTER BUFFER"]
+                C_Tables["ROOM TABLES"]
+                C_Router["PACKET ROUTER"]
+                C_BWE["BANDWIDTH ESTIMATOR"]
+                C_Sim["SIMULCAST CONTROLLER"]
+                C_RTCP["RTCP HANDLER"]
+                C_Egress["EGRESS QUEUES"]
+            end
+        end
+        
+        subgraph GlobalEgress ["GLOBAL EGRESS"]
+            GlobalSched["Global Scheduler"]
+            Network["To Network"]
+        end
+        
+        Ingress --> Demux
+        Demux --> RoomResolver
+        
+        RoomResolver -- "SSRC in range 0x01xxxxxx" --> A_Jitter
+        RoomResolver -- "SSRC in range 0x02xxxxxx" --> B_Jitter
+        RoomResolver -- "SSRC in range 0x03xxxxxx" --> C_Jitter
+        
+        A_Egress --> GlobalSched
+        B_Egress --> GlobalSched
+        C_Egress --> GlobalSched
+        GlobalSched --> Network
+        
+        A_Jitter --> A_Router
+        A_Router <--> A_Tables
+        A_Router --> A_BWE
+        A_BWE --> A_Sim
+        A_Sim --> A_Router
+        A_RTCP <--> A_Router
+        A_Router --> A_Egress
+    end
+    
+    subgraph Signaling ["SIGNALING SERVER<br/>Tells SFU about rooms"]
+        Signal["Signaling Server"]
+        Signal --> RoomA
+        Signal --> RoomB
+        Signal --> RoomC
+        Signal -.-> RoomResolver["Room Resolver gets mappings"]
+    end

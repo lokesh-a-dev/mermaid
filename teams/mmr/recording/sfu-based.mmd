@@ -1,0 +1,325 @@
+flowchart TB
+    subgraph Phase1_SFU ["PHASE 1: RECORDING INITIATION (T=0ms)"]
+        direction TB
+        
+        Click2["Host clicks 🔴 RECORD"] --> Signal2["1. Signaling Server receives request"]
+        Signal2 --> Zone2["2. Zone Controller finds recording server"]
+        Zone2 --> Assign2["3. Assigns SFU-based recording node"]
+        Assign2 --> SFU2["4. SFU gets command: 'Duplicate streams to Recording Node'"]
+        SFU2 --> SFU_Update2["5. SFU updates internal tables"]
+        
+        SFU_Update2 --> Table2["SFU Stream Map Updated:"]
+        Table2 --> TableContent2["
+        ┌─────────┬──────────────┬─────────────────────────────┐
+        │ Stream  │ Publisher    │ Destinations                │
+        ├─────────┼──────────────┼─────────────────────────────┤
+        │ 1001    │ Person A     │ B, C, D, RECORDING NODE     │
+        │ 1002    │ Person B     │ A, C, D, RECORDING NODE     │
+        │ 1003    │ Person C     │ A, B, D, RECORDING NODE     │
+        │ 1004    │ Person D     │ A, B, C, RECORDING NODE     │
+        └─────────┴──────────────┴─────────────────────────────┘
+        "]
+    end
+
+    subgraph Phase2_SFU ["PHASE 2: PACKET DUPLICATION (Every packet)"]
+        direction TB
+        
+        Packet2["📦 Packet arrives from Person A"] --> SFU3["SFU receives"]
+        SFU3 --> Lookup2["SFU looks up destinations"]
+        Lookup2 --> CopyB["Copy 1 → Person B"]
+        Lookup2 --> CopyC["Copy 2 → Person C"]
+        Lookup2 --> CopyD["Copy 3 → Person D"]
+        Lookup2 --> CopyRec["📸 COPY 4 → RECORDING NODE"]
+        
+        CopyRec --> RecIngress["RECORDING NODE INGRESS"]
+    end
+
+    subgraph Phase3_SFU ["PHASE 3: RECORDING NODE - DEMUX & FILE WRITING"]
+        direction TB
+        
+        subgraph StepA2 ["A: INGRESS"]
+            RecIngress --> RecBuffer["Packet Buffer"]
+            RecBuffer --> PacketQueue["Packet Queue"]
+        end
+        
+        subgraph StepB2 ["B: DEMULTIPLEXER - CRITICAL COMPONENT"]
+            PacketQueue --> Demux_SFU["🔀 DEMULTIPLEXER"]
+            
+            Demux_SFU --> Identify["For EACH packet:"]
+            Identify --> CheckSSRC["Check SSRC field in RTP header"]
+            
+            CheckSSRC --> Decision{Which stream?}
+            
+            Decision -- "SSRC=1001 (Person A)" --> QueueA["Queue for Stream A"]
+            Decision -- "SSRC=1002 (Person B)" --> QueueB["Queue for Stream B"]
+            Decision -- "SSRC=1003 (Person C)" --> QueueC["Queue for Stream C"]
+            Decision -- "SSRC=1004 (Person D)" --> QueueD["Queue for Stream D"]
+        end
+        
+        subgraph StepC2 ["C: PER-STREAM PROCESSING"]
+            direction TB
+            
+            subgraph StreamA ["STREAM A PROCESSING"]
+                A1["A's Video Packet Queue"] --> A2["Reorder by sequence number"]
+                A2 --> A3["Check for missing packets"]
+                A3 --> A4["Write to A_video.ivf"]
+                
+                A_Audio["A's Audio Packet Queue"] --> A_Audio2["Reorder"]
+                A_Audio2 --> A_Audio3["Write to A_audio.opus"]
+            end
+            
+            subgraph StreamB ["STREAM B PROCESSING"]
+                B1["B's Video Packet Queue"] --> B2["Reorder"]
+                B2 --> B3["Write to B_video.ivf"]
+                
+                B_Audio["B's Audio Queue"] --> B_Audio2["Write to B_audio.opus"]
+            end
+            
+            subgraph StreamC ["STREAM C PROCESSING"]
+                C1["C's Video Packet Queue"] --> C2["Reorder"]
+                C2 --> C3["Write to C_video.ivf"]
+                
+                C_Audio["C's Audio Queue"] --> C_Audio2["Write to C_audio.opus"]
+            end
+            
+            subgraph StreamD ["STREAM D PROCESSING"]
+                D1["D's Video Packet Queue"] --> D2["Reorder"]
+                D2 --> D3["Write to D_video.ivf"]
+                
+                D_Audio["D's Audio Queue"] --> D_Audio2["Write to D_audio.opus"]
+            end
+            
+            QueueA --> A1
+            QueueA --> A_Audio
+            QueueB --> B1
+            QueueB --> B_Audio
+            QueueC --> C1
+            QueueC --> C_Audio
+            QueueD --> D1
+            QueueD --> D_Audio
+        end
+        
+        subgraph StepD2 ["D: FILE WRITERS - 8 Simultaneous Files"]
+            direction TB
+            
+            VW1["Video Writer A"] --> FileV1["📄 A_video.ivf (OPEN)"]
+            VW2["Video Writer B"] --> FileV2["📄 B_video.ivf (OPEN)"]
+            VW3["Video Writer C"] --> FileV3["📄 C_video.ivf (OPEN)"]
+            VW4["Video Writer D"] --> FileV4["📄 D_video.ivf (OPEN)"]
+            
+            AW1["Audio Writer A"] --> FileA1["📄 A_audio.opus (OPEN)"]
+            AW2["Audio Writer B"] --> FileA2["📄 B_audio.opus (OPEN)"]
+            AW3["Audio Writer C"] --> FileA3["📄 C_audio.opus (OPEN)"]
+            AW4["Audio Writer D"] --> FileA4["📄 D_audio.opus (OPEN)"]
+            
+            A4 --> VW1
+            A4 --> AW1
+            B3 --> VW2
+            B_Audio2 --> AW2
+            C3 --> VW3
+            C_Audio2 --> AW3
+            D3 --> VW4
+            D_Audio2 --> AW4
+        end
+        
+        subgraph StepE2 ["E: TEMP STORAGE - During Meeting"]
+            FileV1 --> Folder["📁 /recordings_temp/meeting_123/"]
+            FileV2 --> Folder
+            FileV3 --> Folder
+            FileV4 --> Folder
+            FileA1 --> Folder
+            FileA2 --> Folder
+            FileA3 --> Folder
+            FileA4 --> Folder
+            
+            Folder --> DirStructure["
+            meeting_123/
+            ├── video/
+            │   ├── A_video.ivf (1.12 GB at 30min)
+            │   ├── B_video.ivf (1.12 GB)
+            │   ├── C_video.ivf (750 MB)
+            │   └── D_video.ivf (560 MB)
+            └── audio/
+                ├── A_audio.opus (28 MB)
+                ├── B_audio.opus (28 MB)
+                ├── C_audio.opus (28 MB)
+                └── D_audio.opus (28 MB)
+            "]
+        end
+    end
+
+    subgraph Phase4_SFU ["PHASE 4: MEETING ENDS (T=10:47:00)"]
+        direction TB
+        
+        End2["Last participant leaves"] --> SignalEnd2["Signaling: Meeting ended"]
+        SignalEnd2 --> SFUEnd2["SFU stops sending to Recording Node"]
+        
+        SFUEnd2 --> RecEnd["Recording Node stops receiving"]
+        RecEnd --> FlushAll["Flush all 8 file buffers"]
+        
+        FlushAll --> UpdateHeaderA["Update A_video.ivf header:<br/>Total frames: 85,140"]
+        FlushAll --> UpdateHeaderB["Update B_video.ivf header"]
+        FlushAll --> UpdateHeaderC["Update C_video.ivf header"]
+        FlushAll --> UpdateHeaderD["Update D_video.ivf header"]
+        FlushAll --> UpdateAudioA["Update A_audio.opus header"]
+        FlushAll --> UpdateAudioB["Update B_audio.opus header"]
+        FlushAll --> UpdateAudioC["Update C_audio.opus header"]
+        FlushAll --> UpdateAudioD["Update D_audio.opus header"]
+        
+        UpdateHeaderA --> CloseA["Close file"]
+        UpdateHeaderB --> CloseB["Close file"]
+        UpdateHeaderC --> CloseC["Close file"]
+        UpdateHeaderD --> CloseD["Close file"]
+        UpdateAudioA --> CloseA2["Close file"]
+        UpdateAudioB --> CloseB2["Close file"]
+        UpdateAudioC --> CloseC2["Close file"]
+        UpdateAudioD --> CloseD2["Close file"]
+        
+        CloseA --> Queue["📦 Move all 8 files to Processing Queue"]
+        CloseB --> Queue
+        CloseC --> Queue
+        CloseD --> Queue
+        CloseA2 --> Queue
+        CloseB2 --> Queue
+        CloseC2 --> Queue
+        CloseD2 --> Queue
+        
+        Queue --> QueueLocation["📁 /processing_queue/meeting_123/"]
+    end
+
+    subgraph Phase5_SFU ["PHASE 5: POST-PROCESSING (T=10:47:10 - 10:57:00)"]
+        direction TB
+        
+        subgraph StepF2 ["F: JOB SCHEDULER"]
+            Queue --> Scheduler["Post-Processor Scheduler"]
+            Scheduler --> AssignWorker["Assign to available worker"]
+        end
+        
+        subgraph StepG2 ["G: READ ALL FILES"]
+            Worker["Worker Node"] --> ReadV1["Read A_video.ivf (1.35 GB)"]
+            ReadV1 --> ReadV2["Read B_video.ivf (1.35 GB)"]
+            ReadV2 --> ReadV3["Read C_video.ivf (900 MB)"]
+            ReadV3 --> ReadV4["Read D_video.ivf (720 MB)"]
+            ReadV4 --> ReadA1["Read A_audio.opus (57 MB)"]
+            ReadA1 --> ReadA2["Read B_audio.opus (57 MB)"]
+            ReadA2 --> ReadA3["Read C_audio.opus (57 MB)"]
+            ReadA3 --> ReadA4["Read D_audio.opus (57 MB)"]
+            
+            Note["Total data read: ~3.6 GB"]
+        end
+        
+        subgraph StepH2 ["H: DECODE ALL (Uncompress)"]
+            direction TB
+            
+            DecV1["H.264 Decode A<br/>1.35 GB → Raw Frames<br/>1920x1080"]
+            DecV2["H.264 Decode B<br/>1.35 GB → Raw Frames<br/>1280x720"]
+            DecV3["VP8 Decode C<br/>900 MB → Raw Frames<br/>854x480"]
+            DecV4["H.264 Decode D<br/>720 MB → Raw Frames<br/>640x360"]
+            
+            DecA1["Opus Decode A audio"]
+            DecA2["Opus Decode B audio"]
+            DecA3["Opus Decode C audio"]
+            DecA4["Opus Decode D audio"]
+            
+            ReadV1 --> DecV1
+            ReadV2 --> DecV2
+            ReadV3 --> DecV3
+            ReadV4 --> DecV4
+            ReadA1 --> DecA1
+            ReadA2 --> DecA2
+            ReadA3 --> DecA3
+            ReadA4 --> DecA4
+        end
+        
+        subgraph StepI2 ["I: SYNCHRONIZE"]
+            Sync["SYNCHRONIZATION ENGINE"]
+            
+            DecV1 --> Sync
+            DecV2 --> Sync
+            DecV3 --> Sync
+            DecV4 --> Sync
+            DecA1 --> Sync
+            DecA2 --> Sync
+            DecA3 --> Sync
+            DecA4 --> Sync
+            
+            Sync --> Aligned["All streams aligned to same timeline"]
+            Aligned --> CheckSync["Check: Frame 1 of all videos at same timestamp"]
+        end
+        
+        subgraph StepJ2 ["J: SCALE ALL TO SAME SIZE"]
+            Scale1["Scale A: 1920x1080 → 640x360"]
+            Scale2["Scale B: 1280x720 → 640x360"]
+            Scale3["Scale C: 854x480 → 640x360"]
+            Scale4["Scale D: 640x360 → 640x360 (unchanged)"]
+            
+            Aligned --> Scale1
+            Aligned --> Scale2
+            Aligned --> Scale3
+            Aligned --> Scale4
+        end
+        
+        subgraph StepK2 ["K: COMPOSE GRID"]
+            Canvas2["Create 1280x720 canvas"]
+            
+            PlaceA2["Place A at (0,0)"]
+            PlaceB2["Place B at (640,0)"]
+            PlaceC2["Place C at (0,360)"]
+            PlaceD2["Place D at (640,360)"]
+            
+            Scale1 --> PlaceA2 --> Canvas2
+            Scale2 --> PlaceB2 --> Canvas2
+            Scale3 --> PlaceC2 --> Canvas2
+            Scale4 --> PlaceD2 --> Canvas2
+            
+            Canvas2 --> Borders2["Add borders"]
+            Borders2 --> Names2["Add name labels"]
+        end
+        
+        subgraph StepL2 ["L: MIX AUDIO"]
+            Mix2["Mix all 4 audio streams"]
+            Norm2["Normalize volume"]
+            
+            Sync --> Mix2 --> Norm2
+        end
+        
+        subgraph StepM2 ["M: ENCODE"]
+            EncV2["H.264 Encoder<br/>1280x720 → 3 Mbps"]
+            EncA2["AAC Encoder<br/>48kHz → 128 Kbps"]
+            
+            Names2 --> EncV2
+            Norm2 --> EncA2
+        end
+        
+        subgraph StepN2 ["N: MUX (Combine)"]
+            Mux2["MP4 MUXER"]
+            
+            EncV2 --> Mux2
+            EncA2 --> Mux2
+            
+            Mux2 --> FinalFile2["📁 final_meeting_123.mp4 (1.35 GB)"]
+        end
+        
+        subgraph StepO2 ["O: POST-PROCESSING EXTRAS"]
+            FinalFile2 --> Thumbs["Generate thumbnails<br/>• 1 per minute<br/>• Sprite sheet"]
+            FinalFile2 --> Transcript["Generate transcript<br/>• Speech-to-text<br/>• VTT file"]
+            FinalFile2 --> Chapters["Detect chapters<br/>• Topic changes<br/>• Action items"]
+        end
+        
+        subgraph StepP2 ["P: CLOUD UPLOAD"]
+            FinalFile2 --> Upload2["Upload to cloud storage"]
+            Upload2 --> Cloud2["☁️ AWS S3 / Azure Blob"]
+            Cloud2 --> DB2["Update database"]
+            DB2 --> Notify2["Send email: Your recording is ready"]
+        end
+    end
+
+    subgraph Timeline_SFU ["TIMELINE - SFU PATH"]
+        T1_2["10:00 - Meeting starts"] --> T2_2["10:05 - Record starts"]
+        T2_2 --> T3_2["10:05-10:47 - 8 files growing"]
+        T3_2 --> T4_2["10:47 - Meeting ends"]
+        T4_2 --> T5_2["10:47:05 - Files queued"]
+        T5_2 --> T6_2["10:47:10 - Processing starts"]
+        T6_2 --> T7_2["10:57:00 - Processing ends"]
+        T7_2 --> T8_2["11:02 - Email sent"]
+    end

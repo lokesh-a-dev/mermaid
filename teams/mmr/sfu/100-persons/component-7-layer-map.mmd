@@ -1,0 +1,42 @@
+flowchart TB
+    subgraph LayerMap_Detail ["LAYER MAP - Quality Matrix"]
+        direction TB
+        
+        Matrix["100 × 100 MATRIX
+        Row = Publisher, Column = Subscriber
+        Value = Target quality (0=LOW, 1=MEDIUM, 2=HIGH)"]
+        
+        Layout["MEMORY LAYOUT:
+        uint8_t layer_map[100][100];
+        Contiguous in memory:
+        Row 0: [q0, q1, q2, ..., q99]
+        Row 1: [q0, q1, q2, ..., q99]
+        ..."]
+        
+        RowExample["ROW FOR PUBLISHER 37:
+        [2, 1, 0, 2, 1, 2, 0, 1, ...]
+        Col 0: 2 (HIGH for client 0)
+        Col 1: 1 (MEDIUM for client 1)
+        Col 2: 0 (LOW for client 2)
+        Col 3: 2 (HIGH for client 3)
+        ..."]
+        
+        Update["UPDATED EVERY 100ms:
+        Based on bandwidth changes
+        Based on active speaker changes
+        
+        If client bandwidth drops:
+            layer_map[p][c]--
+        If client improves:
+            layer_map[p][c]++
+        If speaker changes:
+            Adjust all entries for that publisher"]
+        
+        Lookup["LOOKUP:
+        quality = layer_map[publisher][subscriber]
+        One memory access"]
+        
+        Matrix --> Layout --> RowExample --> Update --> Lookup
+        
+        Memory["MEMORY: 100 × 100 × 1 = 10 KB"]
+    end
